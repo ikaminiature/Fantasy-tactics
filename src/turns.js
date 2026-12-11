@@ -1,12 +1,12 @@
-import { FACINGS } from './units.js?v=0.04.1';
-import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.04.1';
+import { FACINGS } from './units.js?v=0.05';
+import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.05';
 
 const directions = Object.keys(FACINGS);
 const stateKey = ({ position, facing }) => `${cellKey(position)},${facing}`;
 
-export function startTurns(roster) {
+export function startTurns(roster, combatRules) {
   // The deployment provides the initial AP, including test fixtures.
-  return { units: roster.units, factions: roster.factions, active: 0, round: 1, history: [] };
+  return { units: roster.units, factions: roster.factions, combatRules, active: 0, round: 1, history: [] };
 }
 
 export function isActive(state, unit) {
@@ -29,6 +29,7 @@ export function endTurn(state) {
       ...unit,
       ap: Math.min(unit.type.apMax, unit.ap + (unit.type.apRecovery ?? unit.type.apMax)),
       complete: false,
+      attacked: false,
     } : unit),
   };
 }
@@ -66,10 +67,15 @@ function turnFacing(facing, quarterTurns) {
   return directions[(directions.indexOf(facing) + quarterTurns + 4) % 4];
 }
 
+export function rotationCost(state, unit, quarterTurns) {
+  const multiplier = unit.attacked ? state.combatRules.postAttackTurnMultiplier : 1;
+  return unit.type.turnAp * Math.abs(quarterTurns) * multiplier;
+}
+
 export function rotate(state, unitId, quarterTurns) {
   const unit = state.units.find(entry => entry.id === unitId);
   if (!isActive(state, unit) || ![-1, 1, 2].includes(quarterTurns)) return state;
-  const cost = unit.type.turnAp * Math.abs(quarterTurns);
+  const cost = rotationCost(state, unit, quarterTurns);
   if (cost > unit.ap) return state;
   return finishAction(state, unit, unit.position, turnFacing(unit.facing, quarterTurns), cost);
 }
@@ -112,7 +118,7 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
         for (const quarterTurns of [-1, 1, 2]) {
           enqueue(current, current.position, turnFacing(current.facing, quarterTurns),
             { terrain: 0, elevation: 0, transit: 0, zoc: 0,
-              rotation: unit.type.turnAp * Math.abs(quarterTurns), exits: [] });
+              rotation: rotationCost(state, unit, quarterTurns), exits: [] });
         }
       }
 

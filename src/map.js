@@ -25,6 +25,12 @@ export function validateMap(map) {
           row.some(value => !Number.isInteger(value) || value < 0 || value > 3)))) {
     throw new Error('高度データはマップと同じサイズの0〜3で指定してください。');
   }
+  if (map.obstacles !== undefined &&
+      (!Array.isArray(map.obstacles) || map.obstacles.length !== map.height ||
+        map.obstacles.some(row => !Array.isArray(row) || row.length !== map.width ||
+          row.some(value => value !== null && (typeof value !== 'string' || !/^[a-z][a-z-]*$/.test(value)))))) {
+    throw new Error('遮蔽物データはマップと同じサイズのIDまたは null で指定してください。');
+  }
   return map;
 }
 

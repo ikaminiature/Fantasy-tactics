@@ -38,6 +38,7 @@ export function loadDeployment(catalog, deployment, map) {
   const types = indexById(catalog.unitTypes);
   const factions = indexById(deployment.factions);
   for (const type of types.values()) {
+    const weapon = type.weapon;
     if (typeof type.name !== 'string' || !Number.isInteger(type.hpMax) || type.hpMax <= 0 ||
         !validAmount(type.apMax, Infinity, 2) || !validAmount(type.fatigueMax, Infinity, 2) ||
         !validAmount(type.apRecovery ?? type.apMax, Infinity, 2) ||
@@ -46,7 +47,14 @@ export function loadDeployment(catalog, deployment, map) {
         !validAmount(type.zocExitAp, Infinity, 2) ||
         !validCosts(type.terrainAp, false, key => /^[a-z][a-z-]*$/.test(key)) ||
         !map.legend.every(id => Object.hasOwn(type.terrainAp, id)) ||
-        !validCosts(type.elevationAp, true, key => /^-?[1-3]$/.test(key))) {
+        !validCosts(type.elevationAp, true, key => /^-?[1-3]$/.test(key)) ||
+        !validAmount(type.defense, Infinity, 1) || !weapon ||
+        !['melee', 'ranged'].includes(weapon.kind) || typeof weapon.requiresLos !== 'boolean' ||
+        !validAmount(weapon.attack, Infinity, 1) ||
+        !validAmount(weapon.attackAp, type.apMax, 2) || weapon.attackAp === 0 ||
+        !Number.isInteger(weapon.range) || weapon.range < 1 ||
+        !Number.isInteger(weapon.elevationAttack) || !Number.isInteger(weapon.elevationRange) ||
+        !weapon.terrainAttack || Object.values(weapon.terrainAttack).some(value => !Number.isInteger(value))) {
       throw new Error('兵種の状態上限またはAP設定が正しくありません。');
     }
   }

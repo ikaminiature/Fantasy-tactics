@@ -1,0 +1,115 @@
+import { elevationAt, terrainIdAt } from './map.js?v=0.05';
+import { hasLineOfSight } from './line-of-sight.js?v=0.05';
+import { FACINGS } from './units.js?v=0.05';
+import { isActive } from './turns.js?v=0.05';
+
+function components(unit, position) {
+  const x = position.x - unit.position.x;
+  const y = position.y - unit.position.y;
+  const { dx, dy } = FACINGS[unit.facing];
+  return { distance: Math.abs(x) + Math.abs(y), forward: dx * x + dy * y,
+    side: Math.abs(dx * y - dy * x) };
+}
+
+export function directionOf(target, sourcePosition) {
+  const { forward, side } = components(target, sourcePosition);
+  if (forward > side) return 'front';
+  if (-forward > side) return 'rear';
+  return 'side';
+}
+
+function heightAdvantage(unit, position, map) {
+  return elevationAt(map, unit.position.x, unit.position.y) - elevationAt(map, position.x, position.y);
+}
+
+function reaches(unit, position, map, rules, counter) {
+  const weapon = unit.type.weapon;
+  const { distance, forward } = components(unit, position);
+  const range = weapon.range + heightAdvantage(unit, position, map) * weapon.elevationRange;
+  if (distance < 1 || distance > range) return false;
+  if (!counter && (weapon.kind === 'melee' ? forward !== 1 : forward <= 0)) return false;
+  return !weapon.requiresLos || hasLineOfSight(map, unit.position, position, rules.obstructionHeights);
+}
+
+function canAttack(state, unit) {
+  return isActive(state, unit) && unit.ap >= unit.type.weapon.attackAp;
+}
+
+export function attackRange(state, unitId, map) {
+  const unit = state.units.find(entry => entry.id === unitId);
+  if (!canAttack(state, unit)) return [];
+  const cells = [];
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const tile = { x, y };
+      if (reaches(unit, tile, map, state.combatRules, false)) cells.push(tile);
+    }
+  }
+  return cells;
+}
+
+export function validateCombatRules(rules, map) {
+  if (rules?.schemaVersion !== 1 || rules.rangedTargeting !== 'forward-half-manhattan' ||
+      !Number.isInteger(rules.postAttackTurnMultiplier) || rules.postAttackTurnMultiplier < 1 ||
+      !['front', 'side', 'rear'].every(direction => Number.isFinite(rules.directionMultipliers?.[direction]) &&
+        rules.directionMultipliers[direction] >= 0) ||
+      !rules.obstructionHeights ||
+      Object.values(rules.obstructionHeights).some(height => !Number.isFinite(height) || height < 0) ||
+      map.obstacles?.some(row => row.some(id => id !== null && !Object.hasOwn(rules.obstructionHeights, id))) ||
+      !map.legend.every(id => {
+        if (!Object.hasOwn(rules.terrainDefense ?? {}, id)) return false;
+        const defense = rules.terrainDefense[id];
+        return defense === null || (Number.isInteger(defense.melee) && Number.isInteger(defense.ranged));
+      })) {
+    throw new Error('戦闘ルールデータが正しくありません。');
+  }
+  return rules;
+}
+
+export function damageFor(attack, defense) {
+  return Math.max(0, Math.floor(attack - defense + 0.5));
+}
+
+function strike(source, target, map, rules, counterMultiplier) {
+  const weapon = source.type.weapon;
+  const sourceTerrain = terrainIdAt(map, source.position.x, source.position.y);
+  const targetTerrain = terrainIdAt(map, target.position.x, target.position.y);
+  const direction = directionOf(target, source.position);
+  const terrainAttack = weapon.terrainAttack[sourceTerrain] ?? 0;
+  const elevationAttack = heightAdvantage(source, target.position, map) * weapon.elevationAttack;
+  const terrainDefense = rules.terrainDefense[targetTerrain]?.[weapon.kind] ?? 0;
+  const attack = Math.max(0, (weapon.attack + terrainAttack + elevationAttack) * counterMultiplier);
+  const defense = Math.max(0, target.type.defense * rules.directionMultipliers[direction] + terrainDefense);
+  const damage = damageFor(attack, defense);
+  return { direction, attack, defense, terrainAttack, elevationAttack, terrainDefense,
+    counterMultiplier, damage, hpAfter: Math.max(0, target.hp - damage) };
+}
+
+export function predictCombat(state, attackerId, defenderId, map) {
+  const attacker = state.units.find(unit => unit.id === attackerId);
+  const defender = state.units.find(unit => unit.id === defenderId);
+  const rules = state.combatRules;
+  if (!canAttack(state, attacker) || !defender || attacker.factionId === defender.factionId ||
+      !reaches(attacker, defender.position, map, rules, false)) return null;
+
+  const attack = strike(attacker, defender, map, rules, 1);
+  const counter = reaches(defender, attacker.position, map, rules, true)
+    ? strike(defender, attacker, map, rules, rules.directionMultipliers[attack.direction])
+    : null;
+  return { attacker, defender, attack, counter, apAfter: attacker.ap - attacker.type.weapon.attackAp };
+}
+
+export function executeAttack(state, attackerId, defenderId, map) {
+  const result = predictCombat(state, attackerId, defenderId, map);
+  if (!result) return { state, result: null };
+
+  const { attack, counter, apAfter } = result;
+  const units = state.units.map(unit => {
+    if (unit.id === attackerId) {
+      return { ...unit, hp: counter?.hpAfter ?? unit.hp, ap: apAfter, attacked: true };
+    }
+    if (unit.id === defenderId) return { ...unit, hp: attack.hpAfter };
+    return unit;
+  }).filter(unit => unit.hp > 0);
+  return { state: { ...state, units, history: [] }, result };
+}

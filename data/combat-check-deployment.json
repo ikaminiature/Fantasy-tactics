@@ -1,0 +1,72 @@
+{
+  "id": "combat-check",
+  "mapId": "test-map",
+  "schemaVersion": 1,
+  "version": "1",
+  "factions": [
+    {
+      "id": "blue",
+      "name": "青陣営",
+      "color": "#3979c7"
+    },
+    {
+      "id": "red",
+      "name": "赤陣営",
+      "color": "#b95049"
+    }
+  ],
+  "initialRoster": [
+    {
+      "id": "blue-sword",
+      "typeId": "sword",
+      "factionId": "blue",
+      "position": {
+        "x": 12,
+        "y": 11
+      },
+      "facing": "E",
+      "hp": 2,
+      "ap": 10,
+      "fatigue": 0
+    },
+    {
+      "id": "red-spear",
+      "typeId": "spear",
+      "factionId": "red",
+      "position": {
+        "x": 13,
+        "y": 11
+      },
+      "facing": "W",
+      "hp": 2,
+      "ap": 0,
+      "fatigue": 0
+    },
+    {
+      "id": "blue-bow",
+      "typeId": "bow",
+      "factionId": "blue",
+      "position": {
+        "x": 9,
+        "y": 14
+      },
+      "facing": "E",
+      "hp": 16,
+      "ap": 10,
+      "fatigue": 0
+    },
+    {
+      "id": "red-bow",
+      "typeId": "bow",
+      "factionId": "red",
+      "position": {
+        "x": 13,
+        "y": 14
+      },
+      "facing": "W",
+      "hp": 16,
+      "ap": 0,
+      "fatigue": 0
+    }
+  ]
+}
