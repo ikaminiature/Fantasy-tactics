@@ -9,11 +9,11 @@
 </head>
 <body>
   <main>
-    <canvas id="map" aria-label="25×25の地形マップ"></canvas>
+    <canvas id="map" aria-label="25×25の地形とユニットのマップ"></canvas>
     <header class="hud">
       <div class="title panel">
         <h1>Fantasy Tactics</h1>
-        <span>Ver.0.01 <strong id="test-label" hidden>テストモード</strong></span>
+        <span>Ver.0.02 <strong id="test-label" hidden>テストモード</strong></span>
       </div>
       <nav class="controls panel" aria-label="マップ表示">
         <button id="zoom-out" type="button" aria-label="縮小">−</button>
@@ -23,9 +23,9 @@
       </nav>
     </header>
     <footer class="hud">
-      <output id="selection" class="panel" aria-live="polite">マスをタップして地形を確認</output>
+      <output id="selection" class="panel" aria-live="polite">マスをタップして地形・ユニットを確認</output>
     </footer>
-    <p id="message" role="status" class="panel">マップを読み込み中…</p>
+    <p id="message" role="status" class="panel">マップと配置を読み込み中…</p>
   </main>
 </body>
 </html>

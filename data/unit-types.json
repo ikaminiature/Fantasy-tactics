@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "version": "1",
+  "unitTypes": [
+    { "id": "sword", "name": "剣兵", "hpMax": 20, "apMax": 10, "fatigueMax": 20 },
+    { "id": "shield", "name": "盾兵", "hpMax": 24, "apMax": 8, "fatigueMax": 25 },
+    { "id": "spear", "name": "槍兵", "hpMax": 20, "apMax": 10, "fatigueMax": 20 },
+    { "id": "bow", "name": "弓兵", "hpMax": 16, "apMax": 10, "fatigueMax": 20 }
+  ]
+}

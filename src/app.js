@@ -1,6 +1,8 @@
 import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js';
 import { createGesture } from './gesture.js';
 import { drawTerrain, terrainAt, validateMap } from './map.js';
+import { drawUnits, unitStatus } from './unit-view.js';
+import { loadDeployment } from './units.js';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
@@ -14,16 +16,27 @@ const testMode = new URLSearchParams(location.search).get('mode') === 'test';
 document.querySelector('#test-label').hidden = !testMode;
 for (const button of [plus, minus, fit]) button.disabled = true;
 
+async function readData(file) {
+  const response = await fetch(new URL(`../data/${file}.json`, import.meta.url));
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+  return response.json();
+}
+
 async function start() {
-  const mapUrl = testMode ? '../data/test-map.json' : '../data/fixed-map.json';
-  const response = await fetch(new URL(mapUrl, import.meta.url));
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const map = validateMap(await response.json());
+  const [mapData, catalog, deployment] = await Promise.all([
+    readData(testMode ? 'test-map' : 'fixed-map'),
+    readData('unit-types'),
+    readData(testMode ? 'unit-check-deployment' : 'opening-deployment'),
+  ]);
+  const map = validateMap(mapData);
+  const roster = loadDeployment(catalog, deployment, map);
   const world = { width: map.width * map.tileSize, height: map.height * map.tileSize };
-  const terrainCanvas = document.createElement('canvas');
-  terrainCanvas.width = world.width;
-  terrainCanvas.height = world.height;
-  drawTerrain(terrainCanvas.getContext('2d'), map);
+  const worldCanvas = document.createElement('canvas');
+  worldCanvas.width = world.width;
+  worldCanvas.height = world.height;
+  const worldContext = worldCanvas.getContext('2d');
+  drawTerrain(worldContext, map);
+  drawUnits(worldContext, roster.units, map.tileSize);
 
   let view;
   let camera;
@@ -41,7 +54,7 @@ async function start() {
       context.save();
       context.translate(camera.x, camera.y);
       context.scale(camera.scale, camera.scale);
-      context.drawImage(terrainCanvas, 0, 0);
+      context.drawImage(worldCanvas, 0, 0);
       if (selected) {
         context.lineWidth = 2 / camera.scale;
         context.strokeStyle = '#fff2ba';
@@ -101,9 +114,11 @@ async function start() {
     setCamera,
     select(point) {
       selected = tileAt(camera, map, point);
-      selectionLabel.textContent = selected
+      const unit = roster.at(selected);
+      const terrain = selected
         ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name}`
-        : 'マスをタップして地形を確認';
+        : 'マスをタップして地形・ユニットを確認';
+      selectionLabel.textContent = unit ? `${terrain} · ${unitStatus(unit)}` : terrain;
       scheduleRender();
     },
   });
@@ -135,5 +150,5 @@ async function start() {
 
 start().catch(error => {
   console.error(error);
-  message.textContent = 'マップの読み込みに失敗しました。再読み込みしてください。';
+  message.textContent = 'マップまたは配置の読み込みに失敗しました。再読み込みしてください。';
 });
