@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fantasy Tactics</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main>
+    <canvas id="map" aria-label="25×25の地形マップ"></canvas>
+    <header class="hud">
+      <div class="title panel">
+        <h1>Fantasy Tactics</h1>
+        <span>Ver.0.01 <strong id="test-label" hidden>テストモード</strong></span>
+      </div>
+      <nav class="controls panel" aria-label="マップ表示">
+        <button id="zoom-out" type="button" aria-label="縮小">−</button>
+        <output id="zoom">—</output>
+        <button id="zoom-in" type="button" aria-label="拡大">＋</button>
+        <button id="fit" type="button">全体表示</button>
+      </nav>
+    </header>
+    <footer class="hud">
+      <output id="selection" class="panel" aria-live="polite">マスをタップして地形を確認</output>
+    </footer>
+    <p id="message" role="status" class="panel">マップを読み込み中…</p>
+  </main>
+</body>
+</html>
