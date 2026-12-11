@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { validateMap } from '../src/map.js';
-import { drawUnits, unitStatus } from '../src/unit-view.js';
+import { drawMovement, drawOverlays, drawUnits, unitStatus } from '../src/unit-view.js';
 import { loadDeployment } from '../src/units.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
@@ -65,15 +65,41 @@ test('仮描画は4方向の矢印とHPに応じた長さのバーを各マス�
       pixels.push({ x, y, width, height, color: this.fillStyle });
     },
   }, roster.units, 24);
-  const tips = [[12, 6], [16, 10], [12, 14], [8, 10]];
+  const tips = [[12, 1], [21, 10], [12, 17], [3, 10]];
+  const icons = [];
   for (const [index, unit] of roster.units.entries()) {
     const left = unit.position.x * 24;
     const top = unit.position.y * 24;
     const [dx, dy] = tips[index];
+    const icon = pixels.filter(pixel => pixel.color === '#fff2d4' &&
+      pixel.x >= left + 8 && pixel.x <= left + 16 &&
+      pixel.y >= top + 5 && pixel.y <= top + 13)
+      .map(pixel => [pixel.x - left, pixel.y - top]);
+    assert.ok(icon.length > 0);
+    icons.push(JSON.stringify(icon));
     assert.ok(pixels.some(pixel =>
       pixel.color === '#fff2d4' && pixel.x === left + dx && pixel.y === top + dy));
     assert.ok(pixels.some(pixel =>
       pixel.color === '#a9df85' && pixel.x === left + 4 && pixel.y === top + 20 &&
       pixel.width === Math.ceil(16 * unit.hp / unit.type.hpMax)));
   }
+  assert.equal(new Set(icons).size, 4);
+});
+
+
+test('高度の数字は1〜3だけで、敵ZOC枠と移動可能範囲は別の描画で示す', () => {
+  const labels = [];
+  const fills = [];
+  const outlines = [];
+  const context = {
+    fillText(value) { labels.push(value); },
+    fillRect() { fills.push(this.fillStyle); },
+    strokeRect() { outlines.push(this.strokeStyle); },
+  };
+  const map = { width: 4, height: 1, tileSize: 24, elevation: [[0, 1, 2, 3]] };
+  drawMovement(context, new Map([['0,0', { position: { x: 0, y: 0 } }]]), null, 24);
+  drawOverlays(context, map, true, new Map([['0,0', [{}]]]));
+  assert.deepEqual(labels, [1, 2, 3]);
+  assert.equal(fills[0], '#75c5e274');
+  assert.deepEqual(outlines, ['#641015', '#ff2638']);
 });

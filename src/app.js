@@ -1,13 +1,13 @@
-import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.04';
-import { createGesture } from './gesture.js?v=0.04';
-import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.04';
-import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.04';
-import { FACINGS, loadDeployment } from './units.js?v=0.04';
+import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.04.1';
+import { createGesture } from './gesture.js?v=0.04.1';
+import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.04.1';
+import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.04.1';
+import { FACINGS, loadDeployment } from './units.js?v=0.04.1';
 
 import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
-  startTurns, toggleComplete, undo } from './turns.js?v=0.04';
-import { enemyZones } from './movement-cost.js?v=0.04';
-import { VERSION, watchVersion } from './version.js?v=0.04';
+  startTurns, toggleComplete, undo } from './turns.js?v=0.04.1';
+import { enemyZones } from './movement-cost.js?v=0.04.1';
+import { VERSION, watchVersion } from './version.js?v=0.04.1';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
@@ -177,9 +177,10 @@ async function start() {
       : mode ? (plans.size ? '移動先をタップ' : '移動できるマスがありません') : '';
     worldContext.drawImage(terrainCanvas, 0, 0);
     drawMovement(worldContext, plans, preview, map.tileSize);
-    drawUnits(worldContext, battle.units, map.tileSize);
     const zones = showZones ? enemyZones(battle.units, battle.factions[battle.active].id, map) : null;
-    drawOverlays(worldContext, map, showAltitude, zones);
+    drawOverlays(worldContext, map, false, zones);
+    drawUnits(worldContext, battle.units, map.tileSize);
+    drawOverlays(worldContext, map, showAltitude, null);
     scheduleRender();
   }
 

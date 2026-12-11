@@ -9,6 +9,7 @@ test('更新通知のためにバージョン番号を数値として比較す�
   assert.equal(isNewerVersion('0.10', '0.09'), true);
   assert.equal(isNewerVersion('1.0', '0.99'), true);
   assert.equal(isNewerVersion('0.04.2', '0.04'), true);
+  assert.equal(isNewerVersion('0.04.1', '0.04'), true);
   assert.equal(isNewerVersion('0.03.0', '0.03'), false);
   assert.equal(isNewerVersion('0.03.1', '0.03'), true);
   assert.equal(isNewerVersion('0.02', '0.03'), false);
