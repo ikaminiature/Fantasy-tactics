@@ -6,7 +6,10 @@ import { endTurn, isComplete, move, movePlans, planAt, rotate, startTurns,
 import { loadDeployment } from '../src/units.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
-const map = read('test-map');
+const mapData = read('test-map');
+// These Ver.0.03 regression cases use a flat, all-plain map.
+const map = { ...mapData, elevation: undefined,
+  rows: mapData.rows.map(row => row.map(() => mapData.legend.indexOf('plain'))) };
 const roster = loadDeployment(read('unit-types'), read('unit-check-deployment'), map);
 const [sword, shield, spear] = roster.units;
 
@@ -87,7 +90,7 @@ test('味方通過を加算し、味方マスで停止・回頭できず、敵�
 });
 
 test('自由な切替と完了マークにかかわらず行動でき、陣営全体を逆順にUndoする', () => {
-  const initial = startTurns(roster);
+  const initial = scenario([sword, shield, { ...spear, position: { x: 20, y: 20 } }]);
   const moved = move(initial, sword.id, { x: 12, y: 10 }, map);
   const rotated = rotate(moved, shield.id, 2);
   const marked = toggleComplete(rotated, sword.id);
@@ -115,7 +118,7 @@ test('Undoは対象の完了マークだけを解除し、AP 0 は復元後も�
   const initial = scenario([
     { ...sword, ap: 1 },
     { ...shield, complete: true },
-    spear,
+    { ...spear, position: { x: 20, y: 20 } },
   ]);
   const moved = move(initial, sword.id, { x: 12, y: 10 }, map);
   assert.equal(unit(moved).ap, 0);

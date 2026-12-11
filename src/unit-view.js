@@ -1,5 +1,7 @@
-import { FACINGS } from './units.js?v=0.03.1';
-import { isComplete } from './turns.js?v=0.03.1';
+import { elevationAt } from './map.js?v=0.04';
+import { cellKey } from './movement-cost.js?v=0.04';
+import { FACINGS } from './units.js?v=0.04';
+import { isComplete } from './turns.js?v=0.04';
 
 export function drawUnits(context, units, tileSize) {
   for (const unit of units) {
@@ -62,4 +64,29 @@ export function drawMovement(context, plans, preview, tileSize) {
   context.stroke();
   context.strokeRect(preview.position.x * tileSize + 2, preview.position.y * tileSize + 2,
     tileSize - 4, tileSize - 4);
+}
+
+export function drawOverlays(context, map, altitude, zones) {
+  if (!altitude && !zones) return;
+  const size = map.tileSize;
+  context.font = 'bold 8px sans-serif';
+  context.textBaseline = 'top';
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const left = x * size;
+      const top = y * size;
+      const sources = zones?.get(cellKey({ x, y }));
+      if (sources?.length) {
+        context.lineWidth = sources.length > 1 ? 2 : 1;
+        context.strokeStyle = '#f08075';
+        context.strokeRect(left + 2, top + 2, size - 4, size - 4);
+      }
+      if (altitude) {
+        context.fillStyle = '#182220';
+        context.fillRect(left + 2, top + 2, 6, 8);
+        context.fillStyle = '#fff2d4';
+        context.fillText(elevationAt(map, x, y), left + 2, top + 2);
+      }
+    }
+  }
 }

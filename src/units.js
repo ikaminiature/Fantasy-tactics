@@ -21,6 +21,12 @@ function validAmount(value, max, stepsPerPoint) {
     value >= 0 && value <= max;
 }
 
+function validCosts(costs, allowZero, validKey) {
+  return costs && typeof costs === 'object' && !Array.isArray(costs) &&
+    Object.entries(costs).every(([key, cost]) => validKey(key) &&
+      (cost === null || (validAmount(cost, Infinity, 2) && (allowZero || cost > 0))));
+}
+
 export function loadDeployment(catalog, deployment, map) {
   if (catalog?.schemaVersion !== 1 || deployment?.schemaVersion !== 1 ||
       deployment.mapId !== map.id || !Array.isArray(catalog.unitTypes) ||
@@ -35,9 +41,12 @@ export function loadDeployment(catalog, deployment, map) {
     if (typeof type.name !== 'string' || !Number.isInteger(type.hpMax) || type.hpMax <= 0 ||
         !validAmount(type.apMax, Infinity, 2) || !validAmount(type.fatigueMax, Infinity, 2) ||
         !validAmount(type.apRecovery ?? type.apMax, Infinity, 2) ||
-        !validAmount(type.moveAp, Infinity, 2) || type.moveAp === 0 ||
         !validAmount(type.turnAp, Infinity, 2) || type.turnAp === 0 ||
-        !validAmount(type.transitAp, Infinity, 2)) {
+        !validAmount(type.transitAp, Infinity, 2) ||
+        !validAmount(type.zocExitAp, Infinity, 2) ||
+        !validCosts(type.terrainAp, false, key => /^[a-z][a-z-]*$/.test(key)) ||
+        !map.legend.every(id => Object.hasOwn(type.terrainAp, id)) ||
+        !validCosts(type.elevationAp, true, key => /^-?[1-3]$/.test(key))) {
       throw new Error('兵種の状態上限またはAP設定が正しくありません。');
     }
   }

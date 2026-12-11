@@ -1,7 +1,7 @@
-import { FACINGS } from './units.js?v=0.03.1';
+import { FACINGS } from './units.js?v=0.04';
+import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.04';
 
 const directions = Object.keys(FACINGS);
-const cellKey = ({ x, y }) => `${x},${y}`;
 const stateKey = ({ position, facing }) => `${cellKey(position)},${facing}`;
 
 export function startTurns(roster) {
@@ -81,6 +81,7 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
 
   const others = new Map(state.units.filter(entry => entry.id !== unitId)
     .map(entry => [cellKey(entry.position), entry]));
+  const zones = enemyZones(state.units, unit.factionId, map);
   const budget = unit.ap * 2;
   // Bucketed shortest-path search in half-AP integers. Only empty cells are destinations.
   const pending = Array.from({ length: budget + 1 }, () => []);
@@ -88,9 +89,10 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
   const best = new Map([[stateKey(origin), 0]]);
   pending[0].push(origin);
 
-  function enqueue(current, position, direction, costAp) {
-    const cost = current.cost + costAp * 2;
-    const next = { position, facing: direction, cost, previous: current };
+  function enqueue(current, position, direction, breakdown) {
+    const { terrain, elevation, transit, zoc, rotation } = breakdown;
+    const cost = current.cost + (terrain + elevation + transit + zoc + rotation) * 2;
+    const next = { position, facing: direction, cost, breakdown, previous: current };
     const key = stateKey(next);
     if (cost > budget || cost >= (best.get(key) ?? Infinity)) return;
     best.set(key, cost);
@@ -107,9 +109,11 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
         plans.set(key, current);
       }
       if (!occupied && !straight) {
-        enqueue(current, current.position, turnFacing(current.facing, -1), unit.type.turnAp);
-        enqueue(current, current.position, turnFacing(current.facing, 1), unit.type.turnAp);
-        enqueue(current, current.position, turnFacing(current.facing, 2), unit.type.turnAp * 2);
+        for (const quarterTurns of [-1, 1, 2]) {
+          enqueue(current, current.position, turnFacing(current.facing, quarterTurns),
+            { terrain: 0, elevation: 0, transit: 0, zoc: 0,
+              rotation: unit.type.turnAp * Math.abs(quarterTurns), exits: [] });
+        }
       }
 
       const { dx, dy } = FACINGS[current.facing];
@@ -117,17 +121,23 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
       if (next.x < 0 || next.x >= map.width || next.y < 0 || next.y >= map.height) continue;
       const other = others.get(cellKey(next));
       if (other && other.factionId !== unit.factionId) continue;
-      enqueue(current, next, current.facing, unit.type.moveAp + (other ? unit.type.transitAp : 0));
+      const breakdown = forwardCost(unit, map, current.position, next, other, zones);
+      if (breakdown) enqueue(current, next, current.facing, breakdown);
     }
   }
 
   return new Map([...plans].map(([key, destination]) => {
     const steps = [];
+    const breakdown = { terrain: 0, elevation: 0, transit: 0, zoc: 0, rotation: 0 };
     for (let step = destination; step; step = step.previous) {
-      steps.push({ position: step.position, facing: step.facing, cost: step.cost / 2 });
+      steps.push({ position: step.position, facing: step.facing, cost: step.cost / 2,
+        breakdown: step.breakdown });
+      if (step.breakdown) {
+        for (const part of Object.keys(breakdown)) breakdown[part] += step.breakdown[part];
+      }
     }
     return [key, { position: destination.position, facing: destination.facing,
-      cost: destination.cost / 2, steps: steps.reverse() }];
+      cost: destination.cost / 2, breakdown, steps: steps.reverse() }];
   }));
 }
 

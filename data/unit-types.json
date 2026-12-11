@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "version": "2",
+  "version": "3",
   "unitTypes": [
-    {"id": "sword", "name": "剣兵", "hpMax": 20, "apMax": 10, "fatigueMax": 20, "moveAp": 1, "turnAp": 0.5, "transitAp": 1},
-    {"id": "shield", "name": "盾兵", "hpMax": 24, "apMax": 8, "fatigueMax": 25, "moveAp": 1.5, "turnAp": 0.5, "transitAp": 1.5},
-    {"id": "spear", "name": "槍兵", "hpMax": 20, "apMax": 10, "fatigueMax": 20, "moveAp": 1, "turnAp": 0.5, "transitAp": 1},
-    {"id": "bow", "name": "弓兵", "hpMax": 16, "apMax": 10, "fatigueMax": 20, "moveAp": 1, "turnAp": 0.5, "transitAp": 1}
+    {"id": "sword", "name": "剣兵", "hpMax": 20, "apMax": 10, "fatigueMax": 20, "turnAp": 0.5, "transitAp": 1, "zocExitAp": 2, "terrainAp": {"plain": 1, "road": 0.5, "grass": 1, "wasteland": 1.5, "forest": 2, "deep-forest": 3, "sand": 2, "swamp": 3, "rock": 2, "shallow-water": 2, "river": 3, "deep-water": null, "bridge": 1, "snow": 2}, "elevationAp": {"-3": null, "-2": null, "-1": 0.5, "1": 1, "2": null, "3": null}},
+    {"id": "shield", "name": "盾兵", "hpMax": 24, "apMax": 8, "fatigueMax": 25, "turnAp": 0.5, "transitAp": 1.5, "zocExitAp": 3, "terrainAp": {"plain": 1.5, "road": 1, "grass": 1.5, "wasteland": 2, "forest": 2.5, "deep-forest": 4, "sand": 3, "swamp": 4, "rock": 3, "shallow-water": 3, "river": 4, "deep-water": null, "bridge": 1.5, "snow": 3}, "elevationAp": {"-3": null, "-2": null, "-1": 1, "1": 1.5, "2": null, "3": null}},
+    {"id": "spear", "name": "槍兵", "hpMax": 20, "apMax": 10, "fatigueMax": 20, "turnAp": 0.5, "transitAp": 1, "zocExitAp": 3, "terrainAp": {"plain": 1, "road": 0.5, "grass": 1, "wasteland": 1.5, "forest": 2, "deep-forest": 3, "sand": 2, "swamp": 3, "rock": 2, "shallow-water": 2, "river": 3, "deep-water": null, "bridge": 1, "snow": 2}, "elevationAp": {"-3": null, "-2": null, "-1": 0.5, "1": 1, "2": null, "3": null}},
+    {"id": "bow", "name": "弓兵", "hpMax": 16, "apMax": 10, "fatigueMax": 20, "turnAp": 0.5, "transitAp": 1, "zocExitAp": 1, "terrainAp": {"plain": 1, "road": 0.5, "grass": 1, "wasteland": 1.5, "forest": 1.5, "deep-forest": 2.5, "sand": 2, "swamp": 3, "rock": 2, "shallow-water": 2, "river": 3, "deep-water": null, "bridge": 1, "snow": 2}, "elevationAp": {"-3": null, "-2": null, "-1": 0.5, "1": 1, "2": null, "3": null}}
   ]
 }
