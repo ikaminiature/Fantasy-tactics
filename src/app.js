@@ -1,15 +1,16 @@
-import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.05';
-import { createGesture } from './gesture.js?v=0.05';
-import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.05';
-import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.05';
-import { FACINGS, loadDeployment } from './units.js?v=0.05';
+import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.05.1';
+import { createGesture } from './gesture.js?v=0.05.1';
+import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.05.1';
+import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.05.1';
+import { FACINGS, loadDeployment } from './units.js?v=0.05.1';
 
 import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
-  rotationCost, startTurns, toggleComplete, undo } from './turns.js?v=0.05';
-import { enemyZones } from './movement-cost.js?v=0.05';
-import { attackRange, executeAttack, predictCombat, validateCombatRules } from './combat.js?v=0.05';
-import { combatMessage, drawAttackRange, drawCombatEffect } from './combat-view.js?v=0.05';
-import { VERSION, watchVersion } from './version.js?v=0.05';
+  rotationCost, startTurns, toggleComplete, undo } from './turns.js?v=0.05.1';
+import { enemyZones } from './movement-cost.js?v=0.05.1';
+import { attackRange, executeAttack, validateCombatRules } from './combat.js?v=0.05.1';
+import { initialAttackTarget, normalAttackTargets } from './combat-targeting.js?v=0.05.1';
+import { combatLogLines, drawAttackRange, drawCombatEffect, renderCombatLog } from './combat-view.js?v=0.05.1';
+import { VERSION, watchVersion } from './version.js?v=0.05.1';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
@@ -72,10 +73,11 @@ async function start() {
   let plans = new Map();
   let preview;
   let range = [];
-  let forecast;
+  let targetId;
+  let attackTargets = new Map();
   let effect;
   let effectTimer;
-  let lastResult = '';
+  let lastResult;
   let showAltitude = false;
   let showZones = false;
   let fitting = true;
@@ -159,6 +161,8 @@ async function start() {
   function refresh() {
     const unit = unitAt(selected);
     const active = isActive(battle, unit);
+    const faction = battle.factions[battle.active];
+    const forecast = attackTargets.get(targetId);
     const terrain = selected
       ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name} · 高度 ${elevationAt(map, selected.x, selected.y)}`
       : 'マスをタップして地形・ユニットを確認';
@@ -170,9 +174,10 @@ async function start() {
     straight.setAttribute('aria-pressed', mode === 'straight');
     movement.setAttribute('aria-pressed', mode === 'path');
     finalFacing.disabled = mode !== 'path';
-    attackButton.disabled = !active || unit.ap < unit.type.weapon.attackAp;
+    attackButton.disabled = mode !== 'attack' && attackTargets.size === 0;
     attackButton.setAttribute('aria-pressed', mode === 'attack');
-    attackButton.textContent = active ? `通常攻撃 · ${unit.type.weapon.attackAp} AP` : '通常攻撃';
+    attackButton.textContent = mode === 'attack' ? '攻撃キャンセル'
+      : active ? `通常攻撃 · ${unit.type.weapon.attackAp} AP` : '通常攻撃';
     apply.textContent = mode === 'attack' ? '攻撃確定' : '移動確定';
     apply.disabled = !(preview || forecast);
     complete.disabled = !active || unit.ap === 0;
@@ -187,12 +192,15 @@ async function start() {
       button.disabled = !active || unit.ap < cost;
     }
 
-    previewLabel.textContent = mode === 'attack'
-      ? (forecast ? combatMessage(forecast, true) : range.length ? '攻撃範囲内の敵をタップ' : '攻撃できるマスがありません')
-      : preview
-      ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き` +
-        ` · 地形 ${preview.breakdown.terrain} / 高度 ${preview.breakdown.elevation} / 味方通過 ${preview.breakdown.transit} / ZOC ${preview.breakdown.zoc} / 回頭 ${preview.breakdown.rotation}`
-      : mode ? (plans.size ? '移動先をタップ' : '移動できるマスがありません') : lastResult;
+    if (forecast || (!mode && lastResult)) {
+      renderCombatLog(previewLabel, combatLogLines(forecast ?? lastResult, faction.id, Boolean(forecast)));
+    } else {
+      previewLabel.textContent = mode === 'attack' ? '攻撃範囲内の敵をタップ'
+        : preview
+          ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き` +
+            ` · 地形 ${preview.breakdown.terrain} / 高度 ${preview.breakdown.elevation} / 味方通過 ${preview.breakdown.transit} / ZOC ${preview.breakdown.zoc} / 回頭 ${preview.breakdown.rotation}`
+          : mode ? (plans.size ? '移動先をタップ' : '移動できるマスがありません') : '';
+    }
     worldContext.drawImage(terrainCanvas, 0, 0);
     drawMovement(worldContext, plans, preview, map.tileSize);
     drawAttackRange(worldContext, range, forecast?.defender.position, map.tileSize);
@@ -209,7 +217,8 @@ async function start() {
     if (!mode || mode === 'straight') finalFacing.value = '';
     const unit = unitAt(selected);
     plans = (mode === 'straight' || mode === 'path') && unit ? movePlans(battle, unit.id, map, options()) : new Map();
-    forecast = undefined;
+    attackTargets = normalAttackTargets(battle, unit, map);
+    targetId = mode === 'attack' ? initialAttackTarget(unit, attackTargets) : undefined;
     range = mode === 'attack' && unit ? attackRange(battle, unit.id, map) : [];
     if (mode === 'straight') preview = plans.values().next().value;
     refresh();
@@ -218,7 +227,6 @@ async function start() {
   function applyAction(next, position = selected) {
     if (next === battle) return;
     battle = next;
-    lastResult = '';
     selected = position;
     setMode(undefined);
   }
@@ -230,7 +238,9 @@ async function start() {
       const tile = tileAt(camera, map, point);
       const tapped = unitAt(tile);
       if (mode === 'attack' && tile && !isActive(battle, tapped)) {
-        forecast = tapped ? predictCombat(battle, unitAt(selected).id, tapped.id, map) : undefined;
+        if (attackTargets.has(tapped?.id) || unitAt(selected).type.weapon.kind === 'ranged') {
+          targetId = attackTargets.has(tapped?.id) ? tapped.id : undefined;
+        }
         refresh();
         return;
       }
@@ -264,11 +274,12 @@ async function start() {
   });
   attackButton.addEventListener('click', () => setMode(mode === 'attack' ? undefined : 'attack'));
   apply.addEventListener('click', () => {
+    const forecast = attackTargets.get(targetId);
     if (forecast) {
       const { state, result } = executeAttack(battle, forecast.attacker.id, forecast.defender.id, map);
       if (!result) return;
       applyAction(state, result.counter?.hpAfter === 0 ? null : result.attacker.position);
-      lastResult = combatMessage(result, false);
+      lastResult = result;
       effect = result;
       clearTimeout(effectTimer);
       effectTimer = setTimeout(() => {

@@ -1,7 +1,7 @@
-import { elevationAt, terrainIdAt } from './map.js?v=0.05';
-import { hasLineOfSight } from './line-of-sight.js?v=0.05';
-import { FACINGS } from './units.js?v=0.05';
-import { isActive } from './turns.js?v=0.05';
+import { elevationAt, terrainIdAt } from './map.js?v=0.05.1';
+import { hasLineOfSight } from './line-of-sight.js?v=0.05.1';
+import { FACINGS } from './units.js?v=0.05.1';
+import { isActive } from './turns.js?v=0.05.1';
 
 function components(unit, position) {
   const x = position.x - unit.position.x;

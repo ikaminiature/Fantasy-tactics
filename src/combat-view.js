@@ -1,13 +1,37 @@
 const directions = { front: '正面', side: '側面', rear: '背面' };
 
-export function combatMessage(result, preview) {
+function unitLabel(unit) {
+  const { x, y } = unit.position;
+  return `${unit.type.name} (${x}, ${y})`;
+}
+
+export function combatLogLines(result, activeFactionId, preview) {
   const { attacker, defender, attack, counter, apAfter } = result;
-  const inflicted = `${defender.type.name}（${directions[attack.direction]}）に ${attack.damage} ダメージ、HP ${defender.hp} → ${attack.hpAfter}`;
-  const received = counter
-    ? `反撃 ${counter.damage} ダメージ、HP ${attacker.hp} → ${counter.hpAfter}`
-    : '反撃なし';
-  return `${inflicted} · ${received}` +
-    (preview ? ` · 消費 ${attacker.type.weapon.attackAp} AP、残り ${apAfter} AP` : '');
+  const line = (kind, from, to, hit) => {
+    const friendly = from.factionId === activeFactionId;
+    const relation = friendly ? '自軍 → 敵軍' : '敵軍 → 自軍';
+    return {
+      tone: friendly ? 'friendly' : 'enemy',
+      text: `${kind}［${relation}］ ${unitLabel(from)} → ${unitLabel(to)}（${directions[hit.direction]}） · ${hit.damage} ダメージ · HP ${to.hp} → ${hit.hpAfter}`,
+    };
+  };
+
+  const lines = [line('攻撃', attacker, defender, attack)];
+  if (counter) lines.push(line('反撃', defender, attacker, counter));
+  else lines.push({ tone: 'neutral', text: '反撃なし' });
+  if (preview) {
+    lines.push({ tone: 'neutral', text: `予測 · 消費 ${attacker.type.weapon.attackAp} AP、残り ${apAfter} AP` });
+  }
+  return lines;
+}
+
+export function renderCombatLog(output, lines) {
+  output.replaceChildren(...lines.map(({ tone, text }) => {
+    const row = output.ownerDocument.createElement('span');
+    row.className = `combat-line combat-line--${tone}`;
+    row.textContent = text;
+    return row;
+  }));
 }
 
 export function drawAttackRange(context, range, target, size) {

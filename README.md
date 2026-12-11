@@ -2,11 +2,11 @@
 
 開発中のオリジナルファンタジー・ターン制戦略ゲーム。iPad横画面のWebブラウザを対象とします。
 
-現在の実装は Ver.0.05（固定マップ・カメラ・ユニット配置・選択・ターン・移動・地形・高度・ZOC）です。設計仕様は Ver.23.18 です。
+現在の実装は Ver.0.05.1（固定マップ・カメラ・ユニット配置・選択・ターン・移動・地形・高度・ZOC）です。設計仕様は Ver.23.18 です。
 
 ## iPadでの確認
 
-Ver.0.05 のマージと GitHub Pages のデプロイ完了後、iPad を横向きにして Safari で開きます。[Fantasy Tactics — GitHub Pages](https://ikaminiature.github.io/Fantasy-tactics/)
+Ver.0.05.1 のマージと GitHub Pages のデプロイ完了後、iPad を横向きにして Safari で開きます。[Fantasy Tactics — GitHub Pages](https://ikaminiature.github.io/Fantasy-tactics/)
 
 GitHub Pages の公開元は `Settings → Pages → Deploy from a branch → main / (root)` です。リポジトリ内の `index.html`、`src/`、`data/` を静的ファイルとして配信します。
 
@@ -19,11 +19,11 @@ GitHub Pages の公開元は `Settings → Pages → Deploy from a branch → ma
 
 7. 「高度」と「敵ZOC」でオーバーレイを切り替えます。テストモードの左上には高度 1〜3 の段差と深い水域があります。中央の青剣兵を選び「前進」を押すと、最初の一歩で離脱する敵 ZOC と AP 内訳を確認できます。確定後に Undo で元の位置・向き・AP が復元されます。
 
-8. 戦闘確認は `?mode=combat` で開きます。中央の青剣兵を選び「通常攻撃」を押して隣の赤槍兵をタップすると、双方の予測ダメージと HP が表示されます。「攻撃確定」で相打ちになり、双方が盤面から消えます。弓同士の射程と AP 0 の反撃も確認できます。
+8. 戦闘確認は `?mode=combat` で開きます。中央の青剣兵を選び「通常攻撃」を押すと正面の赤槍兵が自動で選ばれ、攻撃・反撃が別々の行に表示されます。「攻撃キャンセル」で予測を閉じられます。「攻撃確定」で相打ちになり、双方が盤面から消えます。弓同士の射程と AP 0 の反撃も確認できます。
 
 ## ホーム画面からの更新
 
-起動時と画面復帰時に最新版を確認します。「更新」を押すと、現在の対局を初期状態から開き直す確認が出ます。更新は新しい URL を使って HTML を取得し、JavaScript、CSS、配置 JSON は版付き URL で取得します。ブラウザの保存領域は更新時も保持します。Ver.0.02 以前のキャッシュ済み画面には更新ボタンがないため、初回は Safari で [新しい URL](https://ikaminiature.github.io/Fantasy-tactics/?_refresh=0.05) を開きます。
+起動時と画面復帰時に最新版を確認します。「更新」を押すと、現在の対局を初期状態から開き直す確認が出ます。更新は新しい URL を使って HTML を取得し、JavaScript、CSS、配置 JSON は版付き URL で取得します。ブラウザの保存領域は更新時も保持します。Ver.0.02 以前のキャッシュ済み画面には更新ボタンがないため、初回は Safari で [新しい URL](https://ikaminiature.github.io/Fantasy-tactics/?_refresh=0.05.1) を開きます。
 
 リリース時は `version.json`、`src/version.js`、HTML の表記とアセット参照、JavaScript のモジュール参照を同じ版に更新します。`node --test` の版整合テストで確認できます。
 
