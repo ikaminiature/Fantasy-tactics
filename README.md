@@ -32,3 +32,4 @@ GitHub Pages の公開元は `Settings → Pages → Deploy from a branch → ma
 - [エディター設計](EDITOR_DESIGN.md)
 - [開発工程](DEVELOPMENT_PLAN.md)
 - [テスト仕様](TEST_SPEC.md)
+GitHub Pages deployment enabled.
