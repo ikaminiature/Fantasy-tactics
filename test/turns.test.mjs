@@ -96,13 +96,49 @@ test('自由な切替と完了マークにかかわらず行動でき、陣営�
   assert.equal(unit(marked, shield.id).ap, 3.5);
   assert.equal(unit(rotate(marked, sword.id, -1)).ap, 8.5);
   const restoreRotation = undo(marked);
-  assert.deepEqual(unit(restoreRotation, shield.id), shield);
+  assert.deepEqual(unit(restoreRotation, shield.id), { ...shield, complete: false });
+  assert.equal(isComplete(unit(restoreRotation)), true);
+  assert.equal(isComplete(unit(restoreRotation, shield.id)), false);
+  assert.equal(isComplete(unit(restoreRotation, spear.id)), true);
   const restoreMove = undo(restoreRotation);
   assert.deepEqual(unit(restoreMove).position, sword.position);
   assert.equal(unit(restoreMove).facing, sword.facing);
   assert.equal(unit(restoreMove).ap, sword.ap);
-  assert.equal(isComplete(unit(restoreMove)), true);
-  assert.equal(isComplete(unit(toggleComplete(restoreMove, sword.id))), false);
+  assert.equal(isComplete(unit(restoreMove)), false);
+  assert.equal(isComplete(unit(toggleComplete(marked, sword.id))), false);
   assert.equal(isComplete(spear), true);
   assert.equal(endTurn(marked).history.length, 0);
+});
+
+
+test('Undoは対象の完了マークだけを解除し、AP 0 は復元後も自動完了になる', () => {
+  const initial = scenario([
+    { ...sword, ap: 1 },
+    { ...shield, complete: true },
+    spear,
+  ]);
+  const moved = move(initial, sword.id, { x: 12, y: 10 }, map);
+  assert.equal(unit(moved).ap, 0);
+  assert.equal(isComplete(unit(moved)), true);
+  const restored = undo(moved);
+  assert.equal(unit(restored).ap, 1);
+  assert.equal(isComplete(unit(restored)), false);
+  assert.strictEqual(unit(restored, shield.id), unit(moved, shield.id));
+  assert.equal(isComplete(unit(restored, shield.id)), true);
+  assert.strictEqual(unit(restored, spear.id), unit(moved, spear.id));
+
+  const rotated = rotate(initial, sword.id, 1);
+  assert.equal(isComplete(unit(undo(toggleComplete(rotated, sword.id)))), false);
+
+  // A synthetic history entry covers a restored AP of zero. In this phase
+  // an AP-consuming move or rotation cannot normally start from zero.
+  const [entry] = moved.history;
+  const zero = undo({
+    ...moved,
+    units: moved.units.map(item => item.id === sword.id ? { ...item, complete: true } : item),
+    history: [{ ...entry, ap: 0 }],
+  });
+  assert.equal(unit(zero).ap, 0);
+  assert.equal(unit(zero).complete, false);
+  assert.equal(isComplete(unit(zero)), true);
 });

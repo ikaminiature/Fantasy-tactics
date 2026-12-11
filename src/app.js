@@ -1,12 +1,12 @@
-import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.03';
-import { createGesture } from './gesture.js?v=0.03';
-import { drawTerrain, terrainAt, validateMap } from './map.js?v=0.03';
-import { drawMovement, drawUnits, unitStatus } from './unit-view.js?v=0.03';
-import { FACINGS, loadDeployment } from './units.js?v=0.03';
+import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.03.1';
+import { createGesture } from './gesture.js?v=0.03.1';
+import { drawTerrain, terrainAt, validateMap } from './map.js?v=0.03.1';
+import { drawMovement, drawUnits, unitStatus } from './unit-view.js?v=0.03.1';
+import { FACINGS, loadDeployment } from './units.js?v=0.03.1';
 
 import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
-  startTurns, toggleComplete, undo } from './turns.js?v=0.03';
-import { VERSION, watchVersion } from './version.js?v=0.03';
+  startTurns, toggleComplete, undo } from './turns.js?v=0.03.1';
+import { VERSION, watchVersion } from './version.js?v=0.03.1';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');

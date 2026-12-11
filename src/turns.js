@@ -1,4 +1,4 @@
-import { FACINGS } from './units.js?v=0.03';
+import { FACINGS } from './units.js?v=0.03.1';
 
 const directions = Object.keys(FACINGS);
 const cellKey = ({ x, y }) => `${x},${y}`;
@@ -57,7 +57,7 @@ export function undo(state) {
   const unit = state.units.find(entry => entry.id === last.unitId);
   const { position, facing, ap } = last;
   return {
-    ...replaceUnit(state, { ...unit, position, facing, ap }),
+    ...replaceUnit(state, { ...unit, position, facing, ap, complete: false }),
     history: state.history.slice(0, -1),
   };
 }
