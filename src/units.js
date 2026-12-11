@@ -33,8 +33,12 @@ export function loadDeployment(catalog, deployment, map) {
   const factions = indexById(deployment.factions);
   for (const type of types.values()) {
     if (typeof type.name !== 'string' || !Number.isInteger(type.hpMax) || type.hpMax <= 0 ||
-        !validAmount(type.apMax, Infinity, 2) || !validAmount(type.fatigueMax, Infinity, 2)) {
-      throw new Error('兵種の状態上限が正しくありません。');
+        !validAmount(type.apMax, Infinity, 2) || !validAmount(type.fatigueMax, Infinity, 2) ||
+        !validAmount(type.apRecovery ?? type.apMax, Infinity, 2) ||
+        !validAmount(type.moveAp, Infinity, 2) || type.moveAp === 0 ||
+        !validAmount(type.turnAp, Infinity, 2) || type.turnAp === 0 ||
+        !validAmount(type.transitAp, Infinity, 2)) {
+      throw new Error('兵種の状態上限またはAP設定が正しくありません。');
     }
   }
   for (const faction of factions.values()) {
@@ -74,6 +78,7 @@ export function loadDeployment(catalog, deployment, map) {
 
   return {
     units,
+    factions: [...factions.values()],
     at(tile) {
       if (!tile || !inBounds(tile.x, tile.y)) return undefined;
       return occupied.get(tile.y * map.width + tile.x);

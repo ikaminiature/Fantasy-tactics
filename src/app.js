@@ -1,8 +1,12 @@
-import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js';
-import { createGesture } from './gesture.js';
-import { drawTerrain, terrainAt, validateMap } from './map.js';
-import { drawUnits, unitStatus } from './unit-view.js';
-import { loadDeployment } from './units.js';
+import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.03';
+import { createGesture } from './gesture.js?v=0.03';
+import { drawTerrain, terrainAt, validateMap } from './map.js?v=0.03';
+import { drawMovement, drawUnits, unitStatus } from './unit-view.js?v=0.03';
+import { FACINGS, loadDeployment } from './units.js?v=0.03';
+
+import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
+  startTurns, toggleComplete, undo } from './turns.js?v=0.03';
+import { VERSION, watchVersion } from './version.js?v=0.03';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
@@ -12,12 +16,24 @@ const plus = document.querySelector('#zoom-in');
 const minus = document.querySelector('#zoom-out');
 const fit = document.querySelector('#fit');
 const message = document.querySelector('#message');
+const end = document.querySelector('#end-turn');
+const turn = document.querySelector('#turn');
+const straight = document.querySelector('#straight');
+const movement = document.querySelector('#movement');
+const finalFacing = document.querySelector('#final-facing');
+const apply = document.querySelector('#apply-move');
+const previewLabel = document.querySelector('#preview');
+const complete = document.querySelector('#complete');
+const undoButton = document.querySelector('#undo');
+const rotations = [...document.querySelectorAll('[data-rotation]')];
+watchVersion({ button: document.querySelector('#update'), notice: document.querySelector('#update-status') });
+
 const testMode = new URLSearchParams(location.search).get('mode') === 'test';
 document.querySelector('#test-label').hidden = !testMode;
 for (const button of [plus, minus, fit]) button.disabled = true;
 
 async function readData(file) {
-  const response = await fetch(new URL(`../data/${file}.json`, import.meta.url));
+  const response = await fetch(new URL(`../data/${file}.json?v=${VERSION}`, import.meta.url));
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
   return response.json();
 }
@@ -29,18 +45,23 @@ async function start() {
     readData(testMode ? 'unit-check-deployment' : 'opening-deployment'),
   ]);
   const map = validateMap(mapData);
-  const roster = loadDeployment(catalog, deployment, map);
+  let battle = startTurns(loadDeployment(catalog, deployment, map));
   const world = { width: map.width * map.tileSize, height: map.height * map.tileSize };
   const worldCanvas = document.createElement('canvas');
   worldCanvas.width = world.width;
   worldCanvas.height = world.height;
   const worldContext = worldCanvas.getContext('2d');
-  drawTerrain(worldContext, map);
-  drawUnits(worldContext, roster.units, map.tileSize);
+  const terrainCanvas = document.createElement('canvas');
+  terrainCanvas.width = world.width;
+  terrainCanvas.height = world.height;
+  drawTerrain(terrainCanvas.getContext('2d'), map);
 
   let view;
   let camera;
   let selected;
+  let mode;
+  let plans = new Map();
+  let preview;
   let fitting = true;
   let frame;
 
@@ -109,18 +130,110 @@ async function start() {
     setCamera(moveCamera(camera, anchor, anchor, scale));
   }
 
+  function unitAt(tile) {
+    if (!tile) return undefined;
+    return battle.units.find(unit => unit.position.x === tile.x && unit.position.y === tile.y);
+  }
+
+  function options() {
+    return mode === 'straight' ? { straight: true } : { facing: finalFacing.value };
+  }
+
+  function refresh() {
+    const unit = unitAt(selected);
+    const active = isActive(battle, unit);
+    const terrain = selected
+      ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name}`
+      : 'マスをタップして地形・ユニットを確認';
+    selectionLabel.textContent = unit ? `${terrain} · ${unitStatus(unit)}` : terrain;
+    turn.textContent = `第${battle.round}ターン · ${battle.factions[battle.active].name}`;
+    end.disabled = false;
+
+    straight.disabled = movement.disabled = !active || unit.ap === 0;
+    straight.setAttribute('aria-pressed', mode === 'straight');
+    movement.setAttribute('aria-pressed', mode === 'path');
+    finalFacing.disabled = mode !== 'path';
+    apply.disabled = !preview;
+    complete.disabled = !active || unit.ap === 0;
+    complete.textContent = active && unit.complete ? '完了解除' : '行動完了';
+    complete.setAttribute('aria-pressed', Boolean(active && isComplete(unit)));
+    undoButton.disabled = battle.history.length === 0;
+    for (const button of rotations) {
+      const steps = Number(button.dataset.rotation);
+      const label = { '-1': '左90°', 1: '右90°', 2: '180°' }[steps];
+      const cost = unit ? unit.type.turnAp * Math.abs(steps) : 0;
+      button.textContent = active ? `${label} · ${cost} AP` : label;
+      button.disabled = !active || unit.ap < cost;
+    }
+
+    previewLabel.textContent = preview
+      ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き`
+      : mode ? (plans.size ? '移動先をタップ' : '移動できるマスがありません') : '';
+    worldContext.drawImage(terrainCanvas, 0, 0);
+    drawMovement(worldContext, plans, preview, map.tileSize);
+    drawUnits(worldContext, battle.units, map.tileSize);
+    scheduleRender();
+  }
+
+  function setMode(next) {
+    mode = next;
+    preview = undefined;
+    if (!mode || mode === 'straight') finalFacing.value = '';
+    const unit = unitAt(selected);
+    plans = mode && unit ? movePlans(battle, unit.id, map, options()) : new Map();
+    if (mode === 'straight') preview = plans.values().next().value;
+    refresh();
+  }
+
+  function applyAction(next, position = selected) {
+    if (next === battle) return;
+    battle = next;
+    selected = position;
+    setMode(undefined);
+  }
+
   const gesture = createGesture({
     getCamera: () => camera,
     setCamera,
     select(point) {
-      selected = tileAt(camera, map, point);
-      const unit = roster.at(selected);
-      const terrain = selected
-        ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name}`
-        : 'マスをタップして地形・ユニットを確認';
-      selectionLabel.textContent = unit ? `${terrain} · ${unitStatus(unit)}` : terrain;
-      scheduleRender();
+      const tile = tileAt(camera, map, point);
+      if (mode && tile && !unitAt(tile)) {
+        preview = planAt(plans, tile);
+        refresh();
+        return;
+      }
+      selected = tile;
+      setMode(undefined);
     },
+  });
+
+  straight.addEventListener('click', () => setMode(mode === 'straight' ? undefined : 'straight'));
+  movement.addEventListener('click', () => setMode(mode === 'path' ? undefined : 'path'));
+  finalFacing.addEventListener('change', () => {
+    const target = preview?.position;
+    plans = movePlans(battle, unitAt(selected).id, map, options());
+    preview = planAt(plans, target);
+    refresh();
+  });
+  apply.addEventListener('click', () => {
+    if (preview) applyAction(move(battle, unitAt(selected).id, preview.position, map, options()), preview.position);
+  });
+  complete.addEventListener('click', () => {
+    battle = toggleComplete(battle, unitAt(selected).id);
+    refresh();
+  });
+  for (const button of rotations) {
+    button.addEventListener('click', () =>
+      applyAction(rotate(battle, unitAt(selected).id, Number(button.dataset.rotation))));
+  }
+  undoButton.addEventListener('click', () => {
+    const last = battle.history.at(-1);
+    if (last) applyAction(undo(battle), last.position);
+  });
+  end.addEventListener('click', () => {
+    const unfinished = battle.units.filter(unit => isActive(battle, unit) && !isComplete(unit)).length;
+    if (unfinished && !window.confirm(`行動未完了のユニットが ${unfinished} 体います。ターンを終了しますか？`)) return;
+    applyAction(endTurn(battle));
   });
 
   function position(event) {
@@ -144,6 +257,7 @@ async function start() {
   resize();
   new ResizeObserver(resize).observe(canvas);
   window.addEventListener('resize', resize);
+  refresh();
   fit.disabled = false;
   message.hidden = true;
 }
