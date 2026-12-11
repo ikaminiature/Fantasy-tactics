@@ -1,5 +1,5 @@
-import { FACINGS } from './units.js?v=0.05';
-import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.05';
+import { FACINGS } from './units.js?v=0.05.1';
+import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.05.1';
 
 const directions = Object.keys(FACINGS);
 const stateKey = ({ position, facing }) => `${cellKey(position)},${facing}`;

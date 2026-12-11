@@ -1,5 +1,5 @@
-import { elevationAt, terrainIdAt } from './map.js?v=0.05';
-import { FACINGS } from './units.js?v=0.05';
+import { elevationAt, terrainIdAt } from './map.js?v=0.05.1';
+import { FACINGS } from './units.js?v=0.05.1';
 
 export const cellKey = ({ x, y }) => `${x},${y}`;
 

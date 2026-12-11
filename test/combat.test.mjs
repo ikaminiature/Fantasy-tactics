@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { attackRange, damageFor, directionOf, executeAttack, predictCombat, validateCombatRules } from '../src/combat.js';
+import { initialAttackTarget, normalAttackTargets } from '../src/combat-targeting.js';
+import { combatLogLines, renderCombatLog } from '../src/combat-view.js';
 import { hasLineOfSight } from '../src/line-of-sight.js';
 import { validateMap } from '../src/map.js';
 import { endTurn, move, movePlans, planAt, rotate, rotationCost, startTurns, undo } from '../src/turns.js';
@@ -177,4 +179,52 @@ test('最初の攻撃後の回頭コストを経路と単独回頭で2倍にし�
   assert.equal(rotationCost(other, other.units[1], 1), 0.5);
   const next = endTurn(other);
   assert.equal(rotationCost(next, next.units[0], 1), 0.5);
+});
+
+
+test('近接は唯一の合法対象を自動選択し、射撃は1体でも手動選択のまま', () => {
+  const map = flat();
+  const attacker = at(sword, 3, 3, 'E');
+  const enemy = at(spear, 4, 3, 'W');
+  const side = at(bow, 3, 4, 'N');
+  const battle = start(attacker, enemy, side);
+  const targets = normalAttackTargets(battle, attacker, map);
+  assert.deepEqual([...targets.keys()], [enemy.id]);
+  assert.equal(initialAttackTarget(attacker, targets), enemy.id);
+  assert.equal(initialAttackTarget(attacker, new Map([[enemy.id, {}], [side.id, {}]])), undefined);
+  assert.equal(normalAttackTargets(start(attacker, side), attacker, map).size, 0);
+  const exhausted = { ...attacker, ap: 1.5 };
+  assert.equal(normalAttackTargets(start(exhausted, enemy), exhausted, map).size, 0);
+
+  const archer = at(bow, 2, 3, 'E', { factionId: 'blue' });
+  const ranged = normalAttackTargets(start(archer, enemy), archer, map);
+  assert.deepEqual([...ranged.keys()], [enemy.id]);
+  assert.equal(initialAttackTarget(archer, ranged), undefined);
+  terrain(map, 3, 3, 'deep-forest');
+  assert.equal(normalAttackTargets(start(archer, enemy), archer, map).size, 0);
+});
+
+test('ログは攻撃と反撃を別行にし、操作陣営に応じて色と文言を反転する', () => {
+  const map = flat();
+  const attacker = at(sword, 3, 3, 'E');
+  const enemy = at(spear, 4, 3, 'W');
+  const result = predictCombat(start(attacker, enemy), attacker.id, enemy.id, map);
+  const blue = combatLogLines(result, attacker.factionId, true);
+  assert.deepEqual(blue.map(line => line.tone), ['friendly', 'enemy', 'neutral']);
+  assert.match(blue[0].text, /攻撃［自軍 → 敵軍］ 剣兵 .* → 槍兵 .*2 ダメージ/);
+  assert.match(blue[1].text, /反撃［敵軍 → 自軍］ 槍兵 .* → 剣兵 .*2 ダメージ/);
+  assert.match(blue[2].text, /消費 2 AP/);
+  const red = combatLogLines(result, enemy.factionId, false);
+  assert.deepEqual(red.map(line => line.tone), ['enemy', 'friendly']);
+  assert.match(red[0].text, /攻撃［敵軍 → 自軍］/);
+  assert.match(red[1].text, /反撃［自軍 → 敵軍］/);
+  assert.equal(combatLogLines({ ...result, counter: null }, attacker.factionId, false)[1].text, '反撃なし');
+
+  const output = {
+    ownerDocument: { createElement: tag => ({ tag }) },
+    replaceChildren(...children) { this.children = children; },
+  };
+  renderCombatLog(output, red);
+  assert.deepEqual(output.children.map(row => [row.tag, row.className]),
+    [['span', 'combat-line combat-line--enemy'], ['span', 'combat-line combat-line--friendly']]);
 });
