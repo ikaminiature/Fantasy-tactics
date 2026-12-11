@@ -9,7 +9,7 @@ import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
 import { enemyZones } from './movement-cost.js?v=0.05.1';
 import { attackRange, executeAttack, validateCombatRules } from './combat.js?v=0.05.1';
 import { initialAttackTarget, normalAttackTargets } from './combat-targeting.js?v=0.05.1';
-import { combatLogLines, drawAttackRange, drawCombatEffect, renderCombatLog } from './combat-view.js?v=0.05.1';
+import { combatLogLines, createDamageNotice, drawAttackRange, drawCombatEffect, renderCombatLog } from './combat-view.js?v=0.05.1&rev=2';
 import { VERSION, watchVersion } from './version.js?v=0.05.1';
 
 const canvas = document.querySelector('#map');
@@ -29,6 +29,7 @@ const movement = document.querySelector('#movement');
 const finalFacing = document.querySelector('#final-facing');
 const attackButton = document.querySelector('#attack');
 const apply = document.querySelector('#apply-move');
+const damageNotice = createDamageNotice(document.querySelector('#damage-log'));
 const previewLabel = document.querySelector('#preview');
 const complete = document.querySelector('#complete');
 const undoButton = document.querySelector('#undo');
@@ -77,7 +78,6 @@ async function start() {
   let attackTargets = new Map();
   let effect;
   let effectTimer;
-  let lastResult;
   let showAltitude = false;
   let showZones = false;
   let fitting = true;
@@ -138,6 +138,7 @@ async function start() {
   }
 
   function setCamera(next) {
+    damageNotice.dismiss();
     camera = next;
     fitting = false;
     scheduleRender();
@@ -192,8 +193,8 @@ async function start() {
       button.disabled = !active || unit.ap < cost;
     }
 
-    if (forecast || (!mode && lastResult)) {
-      renderCombatLog(previewLabel, combatLogLines(forecast ?? lastResult, faction.id, Boolean(forecast)));
+    if (forecast) {
+      renderCombatLog(previewLabel, combatLogLines(forecast, faction.id, true));
     } else {
       previewLabel.textContent = mode === 'attack' ? '攻撃範囲内の敵をタップ'
         : preview
@@ -212,6 +213,7 @@ async function start() {
   }
 
   function setMode(next) {
+    damageNotice.dismiss();
     mode = next;
     preview = undefined;
     if (!mode || mode === 'straight') finalFacing.value = '';
@@ -255,11 +257,13 @@ async function start() {
   });
 
   altitudeOverlay.addEventListener('click', () => {
+    damageNotice.dismiss();
     showAltitude = !showAltitude;
     altitudeOverlay.setAttribute('aria-pressed', showAltitude);
     refresh();
   });
   zocOverlay.addEventListener('click', () => {
+    damageNotice.dismiss();
     showZones = !showZones;
     zocOverlay.setAttribute('aria-pressed', showZones);
     refresh();
@@ -279,7 +283,7 @@ async function start() {
       const { state, result } = executeAttack(battle, forecast.attacker.id, forecast.defender.id, map);
       if (!result) return;
       applyAction(state, result.counter?.hpAfter === 0 ? null : result.attacker.position);
-      lastResult = result;
+      damageNotice.show(combatLogLines(result, battle.factions[battle.active].id, false));
       effect = result;
       clearTimeout(effectTimer);
       effectTimer = setTimeout(() => {
@@ -292,6 +296,7 @@ async function start() {
     if (preview) applyAction(move(battle, unitAt(selected).id, preview.position, map, options()), preview.position);
   });
   complete.addEventListener('click', () => {
+    damageNotice.dismiss();
     battle = toggleComplete(battle, unitAt(selected).id);
     refresh();
   });
@@ -304,6 +309,7 @@ async function start() {
     if (last) applyAction(undo(battle), last.position);
   });
   end.addEventListener('click', () => {
+    damageNotice.dismiss();
     const unfinished = battle.units.filter(unit => isActive(battle, unit) && !isComplete(unit)).length;
     if (unfinished && !window.confirm(`行動未完了のユニットが ${unfinished} 体います。ターンを終了しますか？`)) return;
     applyAction(endTurn(battle));
@@ -325,7 +331,10 @@ async function start() {
   canvas.addEventListener('lostpointercapture', event => gesture.cancel(event.pointerId));
   plus.addEventListener('click', () => zoom(1));
   minus.addEventListener('click', () => zoom(-1));
-  fit.addEventListener('click', showAll);
+  fit.addEventListener('click', () => {
+    damageNotice.dismiss();
+    showAll();
+  });
 
   resize();
   new ResizeObserver(resize).observe(canvas);
