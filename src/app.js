@@ -1,12 +1,13 @@
-import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.03';
-import { createGesture } from './gesture.js?v=0.03';
-import { drawTerrain, terrainAt, validateMap } from './map.js?v=0.03';
-import { drawMovement, drawUnits, unitStatus } from './unit-view.js?v=0.03';
-import { FACINGS, loadDeployment } from './units.js?v=0.03';
+import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.04';
+import { createGesture } from './gesture.js?v=0.04';
+import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.04';
+import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.04';
+import { FACINGS, loadDeployment } from './units.js?v=0.04';
 
 import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
-  startTurns, toggleComplete, undo } from './turns.js?v=0.03';
-import { VERSION, watchVersion } from './version.js?v=0.03';
+  startTurns, toggleComplete, undo } from './turns.js?v=0.04';
+import { enemyZones } from './movement-cost.js?v=0.04';
+import { VERSION, watchVersion } from './version.js?v=0.04';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
@@ -16,6 +17,8 @@ const plus = document.querySelector('#zoom-in');
 const minus = document.querySelector('#zoom-out');
 const fit = document.querySelector('#fit');
 const message = document.querySelector('#message');
+const altitudeOverlay = document.querySelector('#altitude-overlay');
+const zocOverlay = document.querySelector('#zoc-overlay');
 const end = document.querySelector('#end-turn');
 const turn = document.querySelector('#turn');
 const straight = document.querySelector('#straight');
@@ -62,6 +65,8 @@ async function start() {
   let mode;
   let plans = new Map();
   let preview;
+  let showAltitude = false;
+  let showZones = false;
   let fitting = true;
   let frame;
 
@@ -143,7 +148,7 @@ async function start() {
     const unit = unitAt(selected);
     const active = isActive(battle, unit);
     const terrain = selected
-      ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name}`
+      ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name} · 高度 ${elevationAt(map, selected.x, selected.y)}`
       : 'マスをタップして地形・ユニットを確認';
     selectionLabel.textContent = unit ? `${terrain} · ${unitStatus(unit)}` : terrain;
     turn.textContent = `第${battle.round}ターン · ${battle.factions[battle.active].name}`;
@@ -167,11 +172,14 @@ async function start() {
     }
 
     previewLabel.textContent = preview
-      ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き`
+      ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き` +
+        ` · 地形 ${preview.breakdown.terrain} / 高度 ${preview.breakdown.elevation} / 味方通過 ${preview.breakdown.transit} / ZOC ${preview.breakdown.zoc} / 回頭 ${preview.breakdown.rotation}`
       : mode ? (plans.size ? '移動先をタップ' : '移動できるマスがありません') : '';
     worldContext.drawImage(terrainCanvas, 0, 0);
     drawMovement(worldContext, plans, preview, map.tileSize);
     drawUnits(worldContext, battle.units, map.tileSize);
+    const zones = showZones ? enemyZones(battle.units, battle.factions[battle.active].id, map) : null;
+    drawOverlays(worldContext, map, showAltitude, zones);
     scheduleRender();
   }
 
@@ -207,6 +215,16 @@ async function start() {
     },
   });
 
+  altitudeOverlay.addEventListener('click', () => {
+    showAltitude = !showAltitude;
+    altitudeOverlay.setAttribute('aria-pressed', showAltitude);
+    refresh();
+  });
+  zocOverlay.addEventListener('click', () => {
+    showZones = !showZones;
+    zocOverlay.setAttribute('aria-pressed', showZones);
+    refresh();
+  });
   straight.addEventListener('click', () => setMode(mode === 'straight' ? undefined : 'straight'));
   movement.addEventListener('click', () => setMode(mode === 'path' ? undefined : 'path'));
   finalFacing.addEventListener('change', () => {

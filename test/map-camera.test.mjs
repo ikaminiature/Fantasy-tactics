@@ -21,6 +21,7 @@ test('固定マップと独立したテストマップは各625マス、24px基�
     drawTerrain({
       fillRect(x, y, width, height) {
         if (width !== 24 || height !== 24) return;
+        if (!Object.values(data.terrains).some(terrain => terrain.color === this.fillStyle)) return;
         assert.equal(x, (tiles % 25) * 24);
         assert.equal(y, Math.floor(tiles / 25) * 24);
         assert.equal(this.fillStyle, terrainAt(data, x / 24, y / 24).color);

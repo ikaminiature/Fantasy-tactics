@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Fantasy Tactics</title>
-  <link rel="stylesheet" href="./src/style.css?v=0.03">
-  <script type="module" src="./src/app.js?v=0.03"></script>
+  <link rel="stylesheet" href="./src/style.css?v=0.04">
+  <script type="module" src="./src/app.js?v=0.04"></script>
 </head>
 <body>
   <main>
@@ -13,7 +13,7 @@
     <header class="hud">
       <div class="title panel">
         <h1>Fantasy Tactics</h1>
-        <span>Ver.0.03 <strong id="test-label" hidden>テストモード</strong></span>
+        <span>Ver.0.04 <strong id="test-label" hidden>テストモード</strong></span>
       </div>
       <div class="panel turn">
         <output id="turn" aria-live="polite">—</output>
@@ -24,6 +24,8 @@
         <output id="zoom">—</output>
         <button id="zoom-in" type="button" aria-label="拡大">＋</button>
         <button id="fit" type="button">全体表示</button>
+        <button id="altitude-overlay" type="button" aria-pressed="false">高度</button>
+        <button id="zoc-overlay" type="button" aria-pressed="false">敵ZOC</button>
         <button id="update" type="button">更新</button>
       </nav>
     </header>

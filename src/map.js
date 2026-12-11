@@ -19,11 +19,25 @@ export function validateMap(map) {
       throw new Error('マップの地形参照が正しくありません。');
     }
   }
+  if (map.elevation !== undefined &&
+      (!Array.isArray(map.elevation) || map.elevation.length !== map.height ||
+        map.elevation.some(row => !Array.isArray(row) || row.length !== map.width ||
+          row.some(value => !Number.isInteger(value) || value < 0 || value > 3)))) {
+    throw new Error('高度データはマップと同じサイズの0〜3で指定してください。');
+  }
   return map;
 }
 
+export function terrainIdAt(map, x, y) {
+  return map.legend[map.rows[y]?.[x]];
+}
+
 export function terrainAt(map, x, y) {
-  return map.terrains[map.legend[map.rows[y]?.[x]]];
+  return map.terrains[terrainIdAt(map, x, y)];
+}
+
+export function elevationAt(map, x, y) {
+  return map.elevation?.[y]?.[x] ?? 0;
 }
 
 export function drawTerrain(context, map) {
@@ -33,9 +47,21 @@ export function drawTerrain(context, map) {
       const top = y * map.tileSize;
       context.fillStyle = terrainAt(map, x, y).color;
       context.fillRect(left, top, map.tileSize, map.tileSize);
+      const level = elevationAt(map, x, y);
+      if (level > 0) {
+        context.fillStyle = ['transparent', '#fff7bf17', '#fff7bf31', '#fff7bf4b'][level];
+        context.fillRect(left, top, map.tileSize, map.tileSize);
+      }
       context.fillStyle = '#10191324';
       context.fillRect(left, top, map.tileSize, 1);
       context.fillRect(left, top, 1, map.tileSize);
+      context.fillStyle = '#1d211783';
+      if (y + 1 < map.height && level > elevationAt(map, x, y + 1)) {
+        context.fillRect(left, top + map.tileSize - 3, map.tileSize, 3);
+      }
+      if (x + 1 < map.width && level > elevationAt(map, x + 1, y)) {
+        context.fillRect(left + map.tileSize - 3, top, 3, map.tileSize);
+      }
     }
   }
 }
