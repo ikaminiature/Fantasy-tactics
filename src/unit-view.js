@@ -1,7 +1,64 @@
-import { elevationAt } from './map.js?v=0.04';
-import { cellKey } from './movement-cost.js?v=0.04';
-import { FACINGS } from './units.js?v=0.04';
-import { isComplete } from './turns.js?v=0.04';
+import { elevationAt } from './map.js?v=0.04.1';
+import { cellKey } from './movement-cost.js?v=0.04.1';
+import { FACINGS } from './units.js?v=0.04.1';
+import { isComplete } from './turns.js?v=0.04.1';
+
+const TYPE_ICONS = {
+  sword: [
+    '......###',
+    '.....####',
+    '....####.',
+    '...####..',
+    '#.####...',
+    '.###.....',
+    '..##.....',
+    '.#.##....',
+    '#...#....',
+  ],
+  shield: [
+    '..#####..',
+    '.#######.',
+    '####.####',
+    '###...###',
+    '####.####',
+    '.#######.',
+    '..#####..',
+    '...###...',
+    '....#....',
+  ],
+  spear: [
+    '....#....',
+    '...###...',
+    '..#####..',
+    '...###...',
+    '....#....',
+    '....#....',
+    '....#....',
+    '....#....',
+    '....#....',
+  ],
+  bow: [
+    '..##.....',
+    '..#.##...',
+    '..#...#..',
+    '..#....#.',
+    '#######.#',
+    '..#....#.',
+    '..#...#..',
+    '..#.##...',
+    '..##.....',
+  ],
+};
+
+function drawTypeIcon(context, icon, x, y) {
+  if (!icon) return;
+  context.fillStyle = '#fff2d4';
+  for (const [row, pixels] of icon.entries()) {
+    for (let column = 0; column < pixels.length; column++) {
+      if (pixels[column] === '#') context.fillRect(x + column, y + row, 1, 1);
+    }
+  }
+}
 
 export function drawUnits(context, units, tileSize) {
   for (const unit of units) {
@@ -15,16 +72,22 @@ export function drawUnits(context, units, tileSize) {
     context.fillRect(left + center - 9, top + 19, 18, 4);
     context.fillStyle = unit.faction.color;
     context.fillRect(left + center - 7, top + 4, 14, 13);
-    context.fillStyle = '#fff2d4';
+    drawTypeIcon(context, TYPE_ICONS[unit.typeId], left + center - 4, top + 5);
 
-    // Use whole pixels for the three widths of the directional marker.
-    for (let forward = -3; forward <= 4; forward++) {
-      const halfWidth = forward >= 0 ? 4 - forward : 1;
-      for (let side = -halfWidth; side <= halfWidth; side++) {
-        context.fillRect(left + center + dx * forward - dy * side,
-          top + 10 + dy * forward + dx * side, 1, 1);
+    // Keep the facing marker outside the silhouette and clear of the HP bar.
+    const edge = dy === 1 ? 7 : 9;
+    const arrowX = left + center + dx * edge;
+    const arrowY = top + 10 + dy * edge;
+    const arrowPixels = [];
+    for (let depth = 0; depth < 3; depth++) {
+      for (let side = -depth; side <= depth; side++) {
+        arrowPixels.push([arrowX - dx * depth - dy * side, arrowY - dy * depth + dx * side]);
       }
     }
+    context.fillStyle = '#182220';
+    for (const [x, y] of arrowPixels) context.fillRect(x - 1, y - 1, 3, 3);
+    context.fillStyle = '#fff2d4';
+    for (const [x, y] of arrowPixels) context.fillRect(x, y, 1, 1);
 
     context.fillStyle = '#a9df85';
     context.fillRect(left + center - 8, top + 20, Math.ceil(16 * unit.hp / unit.type.hpMax), 2);
@@ -62,8 +125,8 @@ export function drawMovement(context, plans, preview, tileSize) {
     else context.lineTo(x, y);
   }
   context.stroke();
-  context.strokeRect(preview.position.x * tileSize + 2, preview.position.y * tileSize + 2,
-    tileSize - 4, tileSize - 4);
+  context.strokeRect(preview.position.x * tileSize + 5, preview.position.y * tileSize + 5,
+    tileSize - 10, tileSize - 10);
 }
 
 export function drawOverlays(context, map, altitude, zones) {
@@ -77,15 +140,18 @@ export function drawOverlays(context, map, altitude, zones) {
       const top = y * size;
       const sources = zones?.get(cellKey({ x, y }));
       if (sources?.length) {
-        context.lineWidth = sources.length > 1 ? 2 : 1;
-        context.strokeStyle = '#f08075';
+        context.lineWidth = sources.length > 1 ? 3 : 2;
+        context.strokeStyle = '#641015';
         context.strokeRect(left + 2, top + 2, size - 4, size - 4);
+        context.strokeStyle = '#ff2638';
+        context.strokeRect(left + 3.5, top + 3.5, size - 7, size - 7);
       }
-      if (altitude) {
+      const level = altitude ? elevationAt(map, x, y) : 0;
+      if (level > 0) {
         context.fillStyle = '#182220';
-        context.fillRect(left + 2, top + 2, 6, 8);
+        context.fillRect(left + 1, top + 1, 6, 8);
         context.fillStyle = '#fff2d4';
-        context.fillText(elevationAt(map, x, y), left + 2, top + 2);
+        context.fillText(level, left + 1, top + 1);
       }
     }
   }
