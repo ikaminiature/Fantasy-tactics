@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "version": "1",
+  "directionMultipliers": { "front": 1, "side": 0.75, "rear": 0.5 },
+  "rangedTargeting": "forward-half-manhattan",
+  "obstructionHeights": { "deep-forest": 1, "building": 1, "wall": 1 },
+  "postAttackTurnMultiplier": 2,
+  "terrainDefense": {
+    "plain": { "melee": 0, "ranged": 0 },
+    "road": { "melee": 0, "ranged": 0 },
+    "grass": { "melee": 0, "ranged": 0 },
+    "wasteland": { "melee": 0, "ranged": 0 },
+    "forest": { "melee": 1, "ranged": 2 },
+    "deep-forest": { "melee": 1, "ranged": 3 },
+    "sand": { "melee": 0, "ranged": 0 },
+    "swamp": { "melee": -1, "ranged": 0 },
+    "rock": { "melee": 1, "ranged": 1 },
+    "shallow-water": { "melee": 0, "ranged": 0 },
+    "river": { "melee": -1, "ranged": 0 },
+    "deep-water": null,
+    "bridge": { "melee": 0, "ranged": 0 },
+    "snow": { "melee": 0, "ranged": 0 }
+  }
+}

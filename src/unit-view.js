@@ -1,7 +1,7 @@
-import { elevationAt } from './map.js?v=0.04.1';
-import { cellKey } from './movement-cost.js?v=0.04.1';
-import { FACINGS } from './units.js?v=0.04.1';
-import { isComplete } from './turns.js?v=0.04.1';
+import { elevationAt } from './map.js?v=0.05';
+import { cellKey } from './movement-cost.js?v=0.05';
+import { FACINGS } from './units.js?v=0.05';
+import { isComplete } from './turns.js?v=0.05';
 
 const TYPE_ICONS = {
   sword: [
