@@ -35,7 +35,7 @@ test('テスト配置は4方向とHP・半刻みAP・疲労を独立データか
   assert.equal(unitStatus(roster.at({ x: 11, y: 13 })),
     '青陣営 盾兵 · 東向き · HP 12/24 · AP 4.5/8 · 疲労 7.5/25');
   assert.equal(unitStatus(roster.at({ x: 13, y: 11 })),
-    '赤陣営 槍兵 · 南向き · HP 5/20 · AP 0/10 · 疲労 20/20');
+    '赤陣営 槍兵 · 南向き · HP 5/20 · AP 0/10 · 疲労 20/20 · 行動完了');
   assert.throws(() => loadDeployment(catalog, fixture, map), /形式/);
 });
 

@@ -58,3 +58,43 @@ button:disabled { opacity: .45; }
 button:focus-visible { outline: 2px solid #f1cf82; outline-offset: 2px; }
 #zoom { width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
 #message { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; }
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+  pointer-events: auto;
+}
+#turn { white-space: nowrap; }
+#update-status {
+  position: absolute;
+  top: calc(max(16px, env(safe-area-inset-top)) + 66px);
+  right: max(16px, env(safe-area-inset-right));
+  pointer-events: none;
+}
+#update[data-available] { outline: 2px solid #f1cf82; }
+footer { flex-direction: column; gap: 4px; }
+.unit-information {
+  display: grid;
+  gap: 2px;
+  min-width: 18em;
+}
+#preview { min-height: 1.3em; color: #f1cf82; }
+.actions {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.actions button, .actions select { font-size: 14px; }
+.actions button { padding-inline: 8px; }
+button[aria-pressed="true"] { background: #52634d; }
+.actions select {
+  min-height: 44px;
+  padding-inline: 4px;
+  border: 1px solid #657064;
+  border-radius: 6px;
+  background: #303e34;
+  color: inherit;
+}
+@media (max-width: 930px) {
+  header { flex-wrap: wrap; gap: 4px; }
+}

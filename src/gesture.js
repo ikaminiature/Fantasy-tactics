@@ -1,4 +1,4 @@
-import { clampScale, moveCamera } from './camera.js';
+import { clampScale, moveCamera } from './camera.js?v=0.03';
 
 const DRAG_THRESHOLD = 8;
 
