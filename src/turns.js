@@ -1,12 +1,13 @@
-import { FACINGS } from './units.js?v=0.05.1';
-import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.05.1';
+import { addFatigue, fieldRecovery, recoverAtTurnStart, stepFatigue } from './fatigue.js?v=0.06';
+import { FACINGS } from './units.js?v=0.06';
+import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.06';
 
 const directions = Object.keys(FACINGS);
 const stateKey = ({ position, facing }) => `${cellKey(position)},${facing}`;
 
-export function startTurns(roster, combatRules) {
+export function startTurns(roster, combatRules, fatigueRules) {
   // The deployment provides the initial AP, including test fixtures.
-  return { units: roster.units, factions: roster.factions, combatRules, active: 0, round: 1, history: [] };
+  return { units: roster.units, factions: roster.factions, combatRules, fatigueRules, active: 0, round: 1, history: [] };
 }
 
 export function isActive(state, unit) {
@@ -25,12 +26,14 @@ export function endTurn(state) {
     active,
     round: state.round + Number(active === 0),
     history: [],
-    units: state.units.map(unit => unit.factionId === faction.id ? {
-      ...unit,
-      ap: Math.min(unit.type.apMax, unit.ap + (unit.type.apRecovery ?? unit.type.apMax)),
-      complete: false,
-      attacked: false,
-    } : unit),
+    units: state.units.map(unit => {
+      if (unit.factionId === faction.id) return recoverAtTurnStart(unit, state.fatigueRules);
+      if (isActive(state, unit) && unit.restRemainders) {
+        const { restRemainders, ...withoutRemainders } = unit;
+        return withoutRemainders;
+      }
+      return unit;
+    }),
   };
 }
 
@@ -44,10 +47,10 @@ export function toggleComplete(state, unitId) {
   return replaceUnit(state, { ...unit, complete: !unit.complete });
 }
 
-function finishAction(state, unit, position, facing, cost) {
-  const previous = { unitId: unit.id, position: unit.position, facing: unit.facing, ap: unit.ap };
+function finishAction(state, unit, position, facing, cost, fatigue = unit.fatigue) {
+  const previous = { unitId: unit.id, position: unit.position, facing: unit.facing, ap: unit.ap, fatigue: unit.fatigue };
   return {
-    ...replaceUnit(state, { ...unit, position, facing, ap: unit.ap - cost }),
+    ...replaceUnit(state, { ...unit, position, facing, ap: unit.ap - cost, fatigue }),
     history: [...state.history, previous],
   };
 }
@@ -56,9 +59,9 @@ export function undo(state) {
   const last = state.history.at(-1);
   if (!last) return state;
   const unit = state.units.find(entry => entry.id === last.unitId);
-  const { position, facing, ap } = last;
+  const { position, facing, ap, fatigue } = last;
   return {
-    ...replaceUnit(state, { ...unit, position, facing, ap, complete: false }),
+    ...replaceUnit(state, { ...unit, position, facing, ap, fatigue, complete: false }),
     history: state.history.slice(0, -1),
   };
 }
@@ -134,16 +137,20 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
 
   return new Map([...plans].map(([key, destination]) => {
     const steps = [];
+    let fatigueGain = 0;
     const breakdown = { terrain: 0, elevation: 0, transit: 0, zoc: 0, rotation: 0 };
     for (let step = destination; step; step = step.previous) {
       steps.push({ position: step.position, facing: step.facing, cost: step.cost / 2,
         breakdown: step.breakdown });
+      if (step.breakdown?.terrain > 0) {
+        fatigueGain += stepFatigue(unit, map, step.previous.position, step.position, state.fatigueRules);
+      }
       if (step.breakdown) {
         for (const part of Object.keys(breakdown)) breakdown[part] += step.breakdown[part];
       }
     }
     return [key, { position: destination.position, facing: destination.facing,
-      cost: destination.cost / 2, breakdown, steps: steps.reverse() }];
+      cost: destination.cost / 2, breakdown, fatigueAfter: addFatigue(unit, fatigueGain), steps: steps.reverse() }];
   }));
 }
 
@@ -155,5 +162,29 @@ export function move(state, unitId, target, map, options) {
   const plan = planAt(movePlans(state, unitId, map, options), target);
   if (!plan) return state;
   const unit = state.units.find(entry => entry.id === unitId);
-  return finishAction(state, unit, plan.position, plan.facing, plan.cost);
+  return finishAction(state, unit, plan.position, plan.facing, plan.cost, plan.fatigueAfter);
+}
+
+
+export function canRest(state, unit, map) {
+  return isActive(state, unit) && unit.ap >= 0.5 &&
+    !enemyZones(state.units, unit.factionId, map).has(cellKey(unit.position));
+}
+
+export function predictRest(state, unitId, map, mode, ap) {
+  const unit = state.units.find(entry => entry.id === unitId);
+  const rates = state.fatigueRules.fieldRest;
+  if (!canRest(state, unit, map) || !Object.hasOwn(rates, mode) ||
+      !Number.isInteger(ap * 2) || ap < 0.5 || ap > unit.ap) return null;
+  return fieldRecovery(unit, rates[mode], ap);
+}
+
+export function rest(state, unitId, map, mode, ap) {
+  const recovery = predictRest(state, unitId, map, mode, ap);
+  if (!recovery) return state;
+  return {
+    ...state,
+    history: [],
+    units: state.units.map(unit => unit.id === unitId ? { ...unit, ...recovery } : unit),
+  };
 }

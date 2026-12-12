@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Fantasy Tactics</title>
-  <link rel="stylesheet" href="./src/style.css?v=0.05.1&amp;rev=2">
-  <script type="module" src="./src/app.js?v=0.05.1&amp;rev=2"></script>
+  <link rel="stylesheet" href="./src/style.css?v=0.06">
+  <script type="module" src="./src/app.js?v=0.06"></script>
 </head>
 <body>
   <main>
@@ -13,7 +13,7 @@
     <header class="hud">
       <div class="title panel">
         <h1>Fantasy Tactics</h1>
-        <span>Ver.0.05.1 <strong id="test-label" hidden>テストモード</strong></span>
+        <span>Ver.0.06 <strong id="test-label" hidden>テストモード</strong></span>
       </div>
       <div class="panel turn">
         <output id="turn" aria-live="polite">—</output>
@@ -34,6 +34,7 @@
       <output id="damage-log" class="panel" aria-live="polite" aria-atomic="true" hidden></output>
       <div class="panel unit-information">
         <output id="selection" aria-live="polite">マスをタップして地形・ユニットを確認</output>
+        <button id="rest" type="button" disabled>休息</button>
         <output id="preview" aria-live="polite"></output>
       </div>
       <nav class="controls actions panel" aria-label="ユニット操作">
@@ -47,6 +48,12 @@
           <option value="W">最終向き 西</option>
         </select>
         <button id="attack" type="button" disabled>通常攻撃</button>
+        <select id="rest-mode" aria-label="休息の種類" hidden>
+          <option value="balanced">通常休息</option>
+          <option value="hp">HP集中</option>
+          <option value="fatigue">疲労集中</option>
+        </select>
+        <select id="rest-ap" aria-label="休息に使うAP" hidden></select>
         <button id="apply-move" type="button" disabled>移動確定</button>
         <button data-rotation="-1" type="button" disabled>左90°</button>
         <button data-rotation="1" type="button" disabled>右90°</button>

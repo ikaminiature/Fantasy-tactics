@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "bands": [
+    { "minimumPercent": 100, "apPercent": 40, "attack": -3 },
+    { "minimumPercent": 75, "apPercent": 60, "attack": -2 },
+    { "minimumPercent": 50, "apPercent": 80, "attack": -1 },
+    { "minimumPercent": 25, "apPercent": 90, "attack": 0 },
+    { "minimumPercent": 0, "apPercent": 100, "attack": 0 }
+  ],
+  "terrainMultipliers": {
+    "plain": 1, "road": 0.5, "grass": 1, "wasteland": 2,
+    "forest": 2, "deep-forest": 3, "sand": 2, "swamp": 3,
+    "rock": 2, "shallow-water": 2, "river": 3, "deep-water": null,
+    "bridge": 0.5, "snow": 2
+  },
+  "fieldRest": {
+    "balanced": { "hp": 0.5, "fatigue": 2 },
+    "hp": { "hp": 1, "fatigue": 0 },
+    "fatigue": { "hp": 0, "fatigue": 3 }
+  }
+}
