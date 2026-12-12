@@ -75,7 +75,7 @@ test('地形・高度の値を検証し、未定義と進入不可はAPを仮定
   // Synthetic costs exercise the mechanism without specifying production balance.
   const synthetic = at(sword, 3, 3, 'E',
     { type: { ...sword.type, terrainAp: { plain: 1, forest: 2, 'deep-water': null }, elevationAp: { 1: 0.5, '-1': 1 } } });
-  const expected = { terrain: 2, elevation: 0.5, transit: 1, zoc: 0, rotation: 0, exits: [] };
+  const expected = { terrain: 2, elevation: 0.5, transit: 1, zoc: 0, rotation: 0, statusAp: 0, exits: [] };
   assert.deepEqual(forwardCost(synthetic, terrain, point(3, 3), point(4, 3), true, new Map()), expected);
   assert.equal(forwardCost(synthetic, terrain, point(4, 3), point(3, 3), false, new Map()).elevation, 1);
   assert.equal(forwardCost(synthetic, terrain, point(4, 3), point(5, 3), false, new Map()), null);
@@ -98,11 +98,11 @@ test('地形・高度・味方通過・敵ごとのZOCを同じ経路で合算�
   const options = { straight: true };
   const plan = planAt(movePlans(initial, mover.id, terrain, options), point(4, 3));
   assert.equal(plan.cost, 7.5);
-  assert.deepEqual(plan.breakdown, { terrain: 3, elevation: 0.5, transit: 1, zoc: 3, rotation: 0 });
+  assert.deepEqual(plan.breakdown, { terrain: 3, elevation: 0.5, transit: 1, zoc: 3, rotation: 0, statusAp: 0 });
   assert.equal(move(initial, mover.id, plan.position, terrain, options).units[0].ap, 2.5);
 });
 
-test('承認済みの現行4兵種×14地形のAPと登下降を適用する', () => {
+test('承認済みの基本8兵種×14地形のAPと登下降を適用する', () => {
   const terrainIds = ['plain', 'road', 'grass', 'wasteland', 'forest', 'deep-forest',
     'sand', 'swamp', 'rock', 'shallow-water', 'river', 'deep-water', 'bridge', 'snow'];
   const swordCosts = [1, 0.5, 1, 1.5, 2, 3, 2, 3, 2, 2, 3, null, 1, 2];
@@ -111,6 +111,10 @@ test('承認済みの現行4兵種×14地形のAPと登下降を適用する', (
     shield: [1.5, 1, 1.5, 2, 2.5, 4, 3, 4, 3, 3, 4, null, 1.5, 3],
     spear: swordCosts,
     bow: [1, 0.5, 1, 1.5, 1.5, 2.5, 2, 3, 2, 2, 3, null, 1, 2],
+    light: [0.5, 0.5, 0.5, 1, 1, 1.5, 1.5, 2, 1.5, 1.5, 2, null, 0.5, 1.5],
+    cavalry: [0.5, 0.5, 0.5, 2, 2, null, 2, 4, 3, 2, 4, null, 0.5, 2],
+    mage: swordCosts,
+    healer: swordCosts,
   };
   const profiles = read('unit-types').unitTypes;
   const terrain = { ...flat, legend: terrainIds, rows: flat.rows.map(row => row.map(() => 0)),
@@ -128,12 +132,15 @@ test('承認済みの現行4兵種×14地形のAPと登下降を適用する', (
     assert.deepEqual(actual, expected[type.id]);
     terrain.rows[0][1] = terrainIds.indexOf('forest');
     terrain.elevation[0][1] = 1;
-    assert.equal(forwardCost(unit, terrain, from, to, false, zones).elevation, type.id === 'shield' ? 1.5 : 1);
-    assert.equal(forwardCost(unit, terrain, to, from, false, zones).elevation, type.id === 'shield' ? 1 : 0.5);
+    const additional = { shield: [1.5, 1], light: [0.5, 0], cavalry: [2, 1] }[type.id] ?? [1, 0.5];
+    assert.equal(forwardCost(unit, terrain, from, to, false, zones).elevation, additional[0]);
+    assert.equal(forwardCost(unit, terrain, to, from, false, zones).elevation, additional[1]);
     for (const level of [2, 3]) {
       terrain.elevation[0][1] = level;
-      assert.equal(forwardCost(unit, terrain, from, to, false, zones), null);
-      assert.equal(forwardCost(unit, terrain, to, from, false, zones), null);
+      assert.equal(forwardCost(unit, terrain, from, to, false, zones)?.elevation ?? null,
+        type.id === 'light' && level === 2 ? 2 : null);
+      assert.equal(forwardCost(unit, terrain, to, from, false, zones)?.elevation ?? null,
+        type.id === 'light' && level === 2 ? 1 : null);
     }
   }
 });

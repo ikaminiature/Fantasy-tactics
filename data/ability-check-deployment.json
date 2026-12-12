@@ -1,0 +1,32 @@
+{
+  "id": "ability-check",
+  "mapId": "test-map",
+  "schemaVersion": 1,
+  "version": "1",
+  "factions": [
+    {
+      "id": "blue",
+      "name": "青陣営",
+      "color": "#3979c7"
+    },
+    {
+      "id": "red",
+      "name": "赤陣営",
+      "color": "#b95049"
+    }
+  ],
+  "initialRoster": [
+    {"id": "blue-sword", "typeId": "sword", "factionId": "blue", "position": {"x": 10, "y": 9}, "facing": "E", "hp": 16, "ap": 10, "fatigue": 0},
+    {"id": "blue-shield", "typeId": "shield", "factionId": "blue", "position": {"x": 10, "y": 10}, "facing": "E", "hp": 20, "ap": 8, "fatigue": 4},
+    {"id": "blue-spear", "typeId": "spear", "factionId": "blue", "position": {"x": 10, "y": 11}, "facing": "E", "hp": 16, "ap": 10, "fatigue": 0},
+    {"id": "blue-bow", "typeId": "bow", "factionId": "blue", "position": {"x": 10, "y": 12}, "facing": "E", "hp": 12, "ap": 10, "fatigue": 4},
+    {"id": "blue-light", "typeId": "light", "factionId": "blue", "position": {"x": 10, "y": 13}, "facing": "E", "hp": 14, "ap": 12, "fatigue": 0},
+    {"id": "blue-cavalry", "typeId": "cavalry", "factionId": "blue", "position": {"x": 9, "y": 14}, "facing": "E", "hp": 22, "ap": 12, "fatigue": 4},
+    {"id": "blue-mage", "typeId": "mage", "factionId": "blue", "position": {"x": 10, "y": 15}, "facing": "E", "hp": 10, "ap": 10, "fatigue": 0},
+    {"id": "blue-healer", "typeId": "healer", "factionId": "blue", "position": {"x": 9, "y": 12}, "facing": "E", "hp": 12, "ap": 10, "fatigue": 4},
+    {"id": "red-spear", "typeId": "spear", "factionId": "red", "position": {"x": 11, "y": 9}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0},
+    {"id": "red-shield", "typeId": "shield", "factionId": "red", "position": {"x": 14, "y": 11}, "facing": "W", "hp": 24, "ap": 8, "fatigue": 0},
+    {"id": "red-bow", "typeId": "bow", "factionId": "red", "position": {"x": 14, "y": 13}, "facing": "W", "hp": 16, "ap": 10, "fatigue": 0},
+    {"id": "red-sword", "typeId": "sword", "factionId": "red", "position": {"x": 13, "y": 15}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0}
+  ]
+}

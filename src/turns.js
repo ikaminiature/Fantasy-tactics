@@ -1,6 +1,8 @@
-import { addFatigue, fieldRecovery, recoverAtTurnStart, stepFatigue } from './fatigue.js?v=0.06';
-import { FACINGS } from './units.js?v=0.06';
-import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.06';
+import { advanceCharge, blockCharge } from './charge.js?v=0.07';
+import { cancelStance, expireStatuses } from './status.js?v=0.07';
+import { addFatigue, fieldRecovery, recoverAtTurnStart, stepFatigue } from './fatigue.js?v=0.07';
+import { FACINGS } from './units.js?v=0.07';
+import { cellKey, enemyZones, forwardCost } from './movement-cost.js?v=0.07';
 
 const directions = Object.keys(FACINGS);
 const stateKey = ({ position, facing }) => `${cellKey(position)},${facing}`;
@@ -27,10 +29,14 @@ export function endTurn(state) {
     round: state.round + Number(active === 0),
     history: [],
     units: state.units.map(unit => {
-      if (unit.factionId === faction.id) return recoverAtTurnStart(unit, state.fatigueRules);
-      if (isActive(state, unit) && unit.restRemainders) {
-        const { restRemainders, ...withoutRemainders } = unit;
-        return withoutRemainders;
+      if (unit.factionId === faction.id) {
+        const recovered = recoverAtTurnStart(expireStatuses(unit, 'own-start'), state.fatigueRules);
+        return unit.type.charge ? { ...recovered, charge: { blocked: unit.endFacing !== undefined && unit.endFacing !== unit.facing } } : recovered;
+      }
+      if (isActive(state, unit)) {
+        const outgoing = expireStatuses(unit, 'own-end');
+        const { restRemainders, ...withoutRemainders } = outgoing;
+        return unit.type.charge ? { ...withoutRemainders, endFacing: unit.facing } : withoutRemainders;
       }
       return unit;
     }),
@@ -47,10 +53,11 @@ export function toggleComplete(state, unitId) {
   return replaceUnit(state, { ...unit, complete: !unit.complete });
 }
 
-function finishAction(state, unit, position, facing, cost, fatigue = unit.fatigue) {
-  const previous = { unitId: unit.id, position: unit.position, facing: unit.facing, ap: unit.ap, fatigue: unit.fatigue };
+function finishAction(state, unit, position, facing, cost, fatigue = unit.fatigue, charge = blockCharge(unit).charge) {
+  const previous = { unitId: unit.id, position: unit.position, facing: unit.facing, ap: unit.ap, fatigue: unit.fatigue, statuses: unit.statuses, charge: unit.charge };
   return {
-    ...replaceUnit(state, { ...unit, position, facing, ap: unit.ap - cost, fatigue }),
+    ...replaceUnit(state, { ...cancelStance(unit), position, facing, ap: unit.ap - cost, fatigue,
+      ...(charge ? { charge } : {}) }),
     history: [...state.history, previous],
   };
 }
@@ -59,9 +66,13 @@ export function undo(state) {
   const last = state.history.at(-1);
   if (!last) return state;
   const unit = state.units.find(entry => entry.id === last.unitId);
-  const { position, facing, ap, fatigue } = last;
+  const { unitId, ...previous } = last;
+  const { charge, statuses, ...unitWithoutActionState } = unit;
   return {
-    ...replaceUnit(state, { ...unit, position, facing, ap, fatigue, complete: false }),
+    ...replaceUnit(state, { ...unitWithoutActionState, position: previous.position, facing: previous.facing, ap: previous.ap,
+      fatigue: previous.fatigue, complete: false,
+      ...(last.charge === undefined ? {} : { charge: last.charge }),
+      ...(last.statuses === undefined ? {} : { statuses: last.statuses }) }),
     history: state.history.slice(0, -1),
   };
 }
@@ -99,8 +110,8 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
   pending[0].push(origin);
 
   function enqueue(current, position, direction, breakdown) {
-    const { terrain, elevation, transit, zoc, rotation } = breakdown;
-    const cost = current.cost + (terrain + elevation + transit + zoc + rotation) * 2;
+    const { terrain, elevation, transit, zoc, rotation, statusAp = 0 } = breakdown;
+    const cost = current.cost + (terrain + elevation + transit + zoc + rotation + statusAp) * 2;
     const next = { position, facing: direction, cost, breakdown, previous: current };
     const key = stateKey(next);
     if (cost > budget || cost >= (best.get(key) ?? Infinity)) return;
@@ -121,7 +132,7 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
         for (const quarterTurns of [-1, 1, 2]) {
           enqueue(current, current.position, turnFacing(current.facing, quarterTurns),
             { terrain: 0, elevation: 0, transit: 0, zoc: 0,
-              rotation: rotationCost(state, unit, quarterTurns), exits: [] });
+              rotation: rotationCost(state, unit, quarterTurns), statusAp: 0, exits: [] });
         }
       }
 
@@ -138,7 +149,7 @@ export function movePlans(state, unitId, map, { facing, straight = false } = {})
   return new Map([...plans].map(([key, destination]) => {
     const steps = [];
     let fatigueGain = 0;
-    const breakdown = { terrain: 0, elevation: 0, transit: 0, zoc: 0, rotation: 0 };
+    const breakdown = { terrain: 0, elevation: 0, transit: 0, zoc: 0, rotation: 0, statusAp: 0 };
     for (let step = destination; step; step = step.previous) {
       steps.push({ position: step.position, facing: step.facing, cost: step.cost / 2,
         breakdown: step.breakdown });
@@ -162,7 +173,7 @@ export function move(state, unitId, target, map, options) {
   const plan = planAt(movePlans(state, unitId, map, options), target);
   if (!plan) return state;
   const unit = state.units.find(entry => entry.id === unitId);
-  return finishAction(state, unit, plan.position, plan.facing, plan.cost, plan.fatigueAfter);
+  return finishAction(state, unit, plan.position, plan.facing, plan.cost, plan.fatigueAfter, advanceCharge(unit, plan.steps, map));
 }
 
 
@@ -185,6 +196,6 @@ export function rest(state, unitId, map, mode, ap) {
   return {
     ...state,
     history: [],
-    units: state.units.map(unit => unit.id === unitId ? { ...unit, ...recovery } : unit),
+    units: state.units.map(unit => unit.id === unitId ? { ...blockCharge(unit), ...recovery } : unit),
   };
 }

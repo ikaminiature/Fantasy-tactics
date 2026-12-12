@@ -1,10 +1,12 @@
-import { addFatigue, fatigueBand } from './fatigue.js?v=0.06';
-import { elevationAt, terrainIdAt } from './map.js?v=0.06';
-import { hasLineOfSight } from './line-of-sight.js?v=0.06';
-import { FACINGS } from './units.js?v=0.06';
-import { isActive } from './turns.js?v=0.06';
+import { addFatigue, fatigueBand } from './fatigue.js?v=0.07';
+import { elevationAt, terrainIdAt } from './map.js?v=0.07';
+import { hasLineOfSight } from './line-of-sight.js?v=0.07';
+import { FACINGS } from './units.js?v=0.07';
+import { blockCharge, chargeAttack } from './charge.js?v=0.07';
+import { cancelStance, defenseSupport, status } from './status.js?v=0.07';
+import { isActive } from './turns.js?v=0.07';
 
-function components(unit, position) {
+export function components(unit, position) {
   const x = position.x - unit.position.x;
   const y = position.y - unit.position.y;
   const { dx, dy } = FACINGS[unit.facing];
@@ -23,12 +25,11 @@ function heightAdvantage(unit, position, map) {
   return elevationAt(map, unit.position.x, unit.position.y) - elevationAt(map, position.x, position.y);
 }
 
-function reaches(unit, position, map, rules, counter) {
-  const weapon = unit.type.weapon;
+export function reaches(unit, position, map, rules, counter, weapon = unit.type.weapon) {
   const { distance, forward } = components(unit, position);
   const range = weapon.range + heightAdvantage(unit, position, map) * weapon.elevationRange;
   if (distance < 1 || distance > range) return false;
-  if (!counter && (weapon.kind === 'melee' ? forward !== 1 : forward <= 0)) return false;
+  if (!counter && (weapon.kind === 'melee' ? forward !== distance : forward <= 0)) return false;
   return !weapon.requiresLos || hasLineOfSight(map, unit.position, position, rules.obstructionHeights);
 }
 
@@ -67,24 +68,50 @@ export function validateCombatRules(rules, map) {
   return rules;
 }
 
-export function damageFor(attack, defense) {
-  return Math.max(0, Math.floor(attack - defense + 0.5));
+export function damageFor(attack, defense, multiplier = 1) {
+  return Math.max(0, Math.floor((attack - defense) * multiplier + 0.5));
 }
 
-function strike(source, target, map, rules, fatigueRules, counterMultiplier) {
-  const weapon = source.type.weapon;
+export function strike(source, target, map, rules, fatigueRules, counterMultiplier,
+  weapon = source.type.weapon, { units = [], counter = false, incomingDirection,
+    damageMultiplier = 1 } = {}) {
   const sourceTerrain = terrainIdAt(map, source.position.x, source.position.y);
   const targetTerrain = terrainIdAt(map, target.position.x, target.position.y);
   const direction = directionOf(target, source.position);
   const terrainAttack = weapon.terrainAttack[sourceTerrain] ?? 0;
-  const elevationAttack = heightAdvantage(source, target.position, map) * weapon.elevationAttack;
-  const terrainDefense = rules.terrainDefense[targetTerrain]?.[weapon.kind] ?? 0;
+  const elevation = heightAdvantage(source, target.position, map);
+  const elevationAttack = elevation * weapon.elevationAttack;
+  const terrainDefense = target.type.terrainDefense?.[targetTerrain]?.[weapon.kind] ??
+    rules.terrainDefense[targetTerrain]?.[weapon.kind] ?? 0;
   const fatigueAttack = fatigueBand(source, fatigueRules).attack;
-  const attack = Math.max(0, (weapon.attack + fatigueAttack + terrainAttack + elevationAttack) * counterMultiplier);
-  const defense = Math.max(0, target.type.defense * rules.directionMultipliers[direction] + terrainDefense);
-  const damage = damageFor(attack, defense);
+  const rearAttack = !counter && !weapon.ignoreFacingDefense && direction === 'rear'
+    ? (source.type.rearAttack ?? 0) : 0;
+  const charge = counter || weapon.ignoreFacingDefense ? 0 : chargeAttack(source, target, direction, elevation);
+  const brace = counter && incomingDirection === 'front' ? (status(source, 'brace')?.value ?? 0) : 0;
+  const guard = !weapon.ignoreFacingDefense && direction === 'front' ? (status(target, 'guard')?.value ?? 0) : 0;
+  const support = defenseSupport(units, target);
+  const weakened = status(target, 'weaken')?.value ?? 0;
+  const facingDefense = weapon.ignoreFacingDefense ? 1 : rules.directionMultipliers[direction];
+  const attack = Math.max(0, (weapon.attack + fatigueAttack + terrainAttack + elevationAttack +
+    rearAttack + charge + brace) * counterMultiplier);
+  const defense = Math.max(0, (target.type.defense + guard + support - weakened) * facingDefense + terrainDefense);
+  const damage = damageFor(attack, defense, damageMultiplier);
   return { direction, attack, defense, terrainAttack, elevationAttack, terrainDefense,
-    counterMultiplier, fatigueAttack, damage, hpAfter: Math.max(0, target.hp - damage) };
+    counterMultiplier, fatigueAttack, charge, damage, hpAfter: Math.max(0, target.hp - damage) };
+}
+
+export function weaponCombat(state, attacker, defender, map, weapon, { fatigue, ap, counterAllowed = true, counterDamageMultiplier = 1 }) {
+  const rules = state.combatRules;
+  const attackingUnit = cancelStance(attacker);
+  const attack = strike(attackingUnit, defender, map, rules, state.fatigueRules, 1, weapon, { units: state.units });
+  const counter = counterAllowed && reaches(defender, attacker.position, map, rules, true)
+    ? strike(defender, attackingUnit, map, rules, state.fatigueRules, rules.directionMultipliers[attack.direction],
+      defender.type.weapon, { units: state.units, counter: true, incomingDirection: attack.direction,
+        damageMultiplier: counterDamageMultiplier })
+    : null;
+  return { attacker, defender, attack, counter, apCost: ap, apAfter: attacker.ap - ap,
+    attackerFatigueAfter: addFatigue(attacker, fatigue),
+    defenderFatigueAfter: counter ? addFatigue(defender, defender.type.fatigueRates.counter) : defender.fatigue };
 }
 
 export function predictCombat(state, attackerId, defenderId, map) {
@@ -94,26 +121,25 @@ export function predictCombat(state, attackerId, defenderId, map) {
   if (!canAttack(state, attacker) || !defender || attacker.factionId === defender.factionId ||
       !reaches(attacker, defender.position, map, rules, false)) return null;
 
-  const attack = strike(attacker, defender, map, rules, state.fatigueRules, 1);
-  const counter = reaches(defender, attacker.position, map, rules, true)
-    ? strike(defender, attacker, map, rules, state.fatigueRules, rules.directionMultipliers[attack.direction])
-    : null;
-  return { attacker, defender, attack, counter, apAfter: attacker.ap - attacker.type.weapon.attackAp,
-    attackerFatigueAfter: addFatigue(attacker, attacker.type.fatigueRates.attack),
-    defenderFatigueAfter: counter ? addFatigue(defender, defender.type.fatigueRates.counter) : defender.fatigue };
+  return weaponCombat(state, attacker, defender, map, attacker.type.weapon, {
+    ap: attacker.type.weapon.attackAp, fatigue: attacker.type.fatigueRates.attack,
+  });
+}
+
+export function applyCombat(state, result) {
+  const { attack, counter, apAfter, attackerFatigueAfter, defenderFatigueAfter } = result;
+  const units = state.units.map(unit => {
+    if (unit.id === result.attacker.id) {
+      return { ...blockCharge(cancelStance(unit)), hp: counter?.hpAfter ?? unit.hp,
+        ap: apAfter, fatigue: attackerFatigueAfter, attacked: true };
+    }
+    if (unit.id === result.defender.id) return { ...unit, hp: attack.hpAfter, fatigue: defenderFatigueAfter };
+    return unit;
+  }).filter(unit => unit.hp > 0);
+  return { ...state, units, history: [] };
 }
 
 export function executeAttack(state, attackerId, defenderId, map) {
   const result = predictCombat(state, attackerId, defenderId, map);
-  if (!result) return { state, result: null };
-
-  const { attack, counter, apAfter, attackerFatigueAfter, defenderFatigueAfter } = result;
-  const units = state.units.map(unit => {
-    if (unit.id === attackerId) {
-      return { ...unit, hp: counter?.hpAfter ?? unit.hp, ap: apAfter, fatigue: attackerFatigueAfter, attacked: true };
-    }
-    if (unit.id === defenderId) return { ...unit, hp: attack.hpAfter, fatigue: defenderFatigueAfter };
-    return unit;
-  }).filter(unit => unit.hp > 0);
-  return { state: { ...state, units, history: [] }, result };
+  return { state: result ? applyCombat(state, result) : state, result };
 }

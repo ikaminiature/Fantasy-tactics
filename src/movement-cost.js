@@ -1,5 +1,6 @@
-import { elevationAt, terrainIdAt } from './map.js?v=0.06';
-import { FACINGS } from './units.js?v=0.06';
+import { elevationAt, terrainIdAt } from './map.js?v=0.07';
+import { status } from './status.js?v=0.07';
+import { FACINGS } from './units.js?v=0.07';
 
 export const cellKey = ({ x, y }) => `${x},${y}`;
 
@@ -20,10 +21,10 @@ export function enemyZones(units, factionId, map) {
   return zones;
 }
 
-export function leaveZoneCosts(zones, from, to) {
+export function leaveZoneCosts(zones, from, to, multiplier = 1) {
   const remaining = new Set((zones.get(cellKey(to)) ?? []).map(unit => unit.id));
   return (zones.get(cellKey(from)) ?? []).filter(unit => !remaining.has(unit.id))
-    .map(unit => ({ unitId: unit.id, name: unit.type.name, cost: unit.type.zocExitAp }));
+    .map(unit => ({ unitId: unit.id, name: unit.type.name, cost: Math.ceil(unit.type.zocExitAp * multiplier * 2) / 2 }));
 }
 
 export function forwardCost(unit, map, from, to, ally, zones) {
@@ -34,7 +35,7 @@ export function forwardCost(unit, map, from, to, ally, zones) {
   const elevation = difference === 0 ? 0 : unit.type.elevationAp[difference];
   if (elevation == null) return null;
   const transit = ally ? unit.type.transitAp : 0;
-  const exits = leaveZoneCosts(zones, from, to);
+  const exits = leaveZoneCosts(zones, from, to, unit.type.zocExitMultiplier);
   const zoc = exits.reduce((sum, exit) => sum + exit.cost, 0);
-  return { terrain, elevation, transit, zoc, rotation: 0, exits };
+  return { terrain, elevation, transit, zoc, rotation: 0, statusAp: status(unit, 'bind')?.value ?? 0, exits };
 }
