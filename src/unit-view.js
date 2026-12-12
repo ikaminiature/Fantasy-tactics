@@ -1,7 +1,8 @@
-import { elevationAt } from './map.js?v=0.06';
-import { cellKey } from './movement-cost.js?v=0.06';
-import { FACINGS } from './units.js?v=0.06';
-import { isComplete } from './turns.js?v=0.06';
+import { elevationAt } from './map.js?v=0.07';
+import { cellKey } from './movement-cost.js?v=0.07';
+import { STATUS_LABELS } from './status.js?v=0.07';
+import { FACINGS } from './units.js?v=0.07';
+import { isComplete } from './turns.js?v=0.07';
 
 const TYPE_ICONS = {
   sword: [
@@ -47,6 +48,22 @@ const TYPE_ICONS = {
     '..#...#..',
     '..#.##...',
     '..##.....',
+  ],
+  light: [
+    '........#', '.......##', '......##.', '.....##.', '....##...',
+    '.#.##....', '..##.....', '.#.##....', '#........',
+  ],
+  cavalry: [
+    '....#....', '....###..', '...#####.', '..####.##', '..#######',
+    '.####.##.', '.####....', '.#####...', '.#######.',
+  ],
+  mage: [
+    '.......#.', '......###', '.......#.', '......#..', '.....#...',
+    '....#....', '...#.....', '..#......', '.#.......',
+  ],
+  healer: [
+    '...###...', '...###...', '...###...', '#########', '#########',
+    '#########', '...###...', '...###...', '...###...',
   ],
 };
 
@@ -100,6 +117,10 @@ export function drawUnits(context, units, tileSize) {
     }
     context.fillStyle = '#a9df85';
     context.fillRect(left + center - 8, top + 20, Math.ceil(16 * unit.hp / unit.type.hpMax), 2);
+    for (const [index, effect] of (unit.statuses ?? []).entries()) {
+      context.fillStyle = effect.cleansable ? '#ef95ed' : '#a9d6ff';
+      context.fillRect(left + 1, top + 11 + index * 3, 3, 2);
+    }
     if (isComplete(unit)) {
       context.fillStyle = '#182220';
       context.fillRect(left + tileSize - 7, top + 1, 6, 6);
@@ -113,7 +134,9 @@ export function drawUnits(context, units, tileSize) {
 export function unitStatus(unit) {
   return `${unit.faction.name} ${unit.type.name} · ${FACINGS[unit.facing].label}向き` +
     ` · HP ${unit.hp}/${unit.type.hpMax} · AP ${unit.ap}/${unit.type.apMax}` +
-    ` · 疲労 ${unit.fatigue}/${unit.type.fatigueMax}` + (isComplete(unit) ? ' · 行動完了' : '');
+    ` · 疲労 ${unit.fatigue}/${unit.type.fatigueMax}` + (isComplete(unit) ? ' · 行動完了' : '') +
+    (unit.charge?.distance > 0 ? ` · 直進 ${unit.charge.distance}マス` : '') +
+    (unit.statuses?.length ? ` · ${unit.statuses.map(effect => STATUS_LABELS[effect.id]).join('、')}` : '');
 }
 
 export function drawMovement(context, plans, preview, tileSize) {

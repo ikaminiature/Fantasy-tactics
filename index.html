@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Fantasy Tactics</title>
-  <link rel="stylesheet" href="./src/style.css?v=0.06">
-  <script type="module" src="./src/app.js?v=0.06"></script>
+  <link rel="stylesheet" href="./src/style.css?v=0.07">
+  <script type="module" src="./src/app.js?v=0.07"></script>
 </head>
 <body>
   <main>
@@ -13,7 +13,7 @@
     <header class="hud">
       <div class="title panel">
         <h1>Fantasy Tactics</h1>
-        <span>Ver.0.06 <strong id="test-label" hidden>テストモード</strong></span>
+        <span>Ver.0.07 <strong id="test-label" hidden>テストモード</strong></span>
       </div>
       <div class="panel turn">
         <output id="turn" aria-live="polite">—</output>
@@ -34,7 +34,13 @@
       <output id="damage-log" class="panel" aria-live="polite" aria-atomic="true" hidden></output>
       <div class="panel unit-information">
         <output id="selection" aria-live="polite">マスをタップして地形・ユニットを確認</output>
-        <button id="rest" type="button" disabled>休息</button>
+        <div class="unit-options">
+          <button id="rest" type="button" disabled>休息</button>
+          <select id="ability" aria-label="特殊能力" disabled>
+            <option value="">特殊能力</option>
+          </select>
+          <select id="cleanse-status" aria-label="浄化する状態" hidden></select>
+        </div>
         <output id="preview" aria-live="polite"></output>
       </div>
       <nav class="controls actions panel" aria-label="ユニット操作">

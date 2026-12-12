@@ -2,11 +2,11 @@
 
 開発中のオリジナルファンタジー・ターン制戦略ゲーム。iPad横画面のWebブラウザを対象とします。
 
-現在の実装は Ver.0.06（固定マップ・カメラ・ユニット配置・選択・ターン・移動・地形・高度・ZOC・戦闘・疲労・休息）です。設計仕様は Ver.23.18 です。
+現在の実装は Ver.0.07（固定マップ・カメラ・ユニット配置・選択・ターン・移動・地形・高度・ZOC・戦闘・疲労・休息・基本8兵種・特殊能力）です。設計仕様は Ver.23.18 です。
 
 ## iPadでの確認
 
-Ver.0.06 のマージと GitHub Pages のデプロイ完了後、iPad を横向きにして Safari で開きます。[Fantasy Tactics — GitHub Pages](https://ikaminiature.github.io/Fantasy-tactics/)
+Ver.0.07 のマージと GitHub Pages のデプロイ完了後、iPad を横向きにして Safari で開きます。[Fantasy Tactics — GitHub Pages](https://ikaminiature.github.io/Fantasy-tactics/)
 
 GitHub Pages の公開元は `Settings → Pages → Deploy from a branch → main / (root)` です。リポジトリ内の `index.html`、`src/`、`data/` を静的ファイルとして配信します。
 
@@ -23,9 +23,11 @@ GitHub Pages の公開元は `Settings → Pages → Deploy from a branch → ma
 
 9. 疲労の確認は `?mode=test` で、青盾兵（11, 13）を選びます。HPバーの上に橙色の疲労バーがあり、移動予測には移動前後の疲労が表示されます。敵ZOC外で「休息」を押し、休息の種類とAPを選ぶと回復後の状態と持ち越し端数を確認できます。敵ZOC内では休息ボタンが無効になります。
 
+10. 能力の確認は `?mode=abilities` で開きます。青陣営に8兵種を配置しています。青剣兵 (10, 9) の「強打」で一意の対象が選ばれること、青魔術士 (10, 15) の「火球」で空きマスを選び、味方や術者への誤射が予測されることを確認できます。
+
 ## ホーム画面からの更新
 
-起動時と画面復帰時に最新版を確認します。「更新」を押すと、現在の対局を初期状態から開き直す確認が出ます。更新は新しい URL を使って HTML を取得し、JavaScript、CSS、配置 JSON は版付き URL で取得します。ブラウザの保存領域は更新時も保持します。Ver.0.02 以前のキャッシュ済み画面には更新ボタンがないため、初回は Safari で [新しい URL](https://ikaminiature.github.io/Fantasy-tactics/?_refresh=0.06) を開きます。
+起動時と画面復帰時に最新版を確認します。「更新」を押すと、現在の対局を初期状態から開き直す確認が出ます。更新は新しい URL を使って HTML を取得し、JavaScript、CSS、配置 JSON は版付き URL で取得します。ブラウザの保存領域は更新時も保持します。Ver.0.02 以前のキャッシュ済み画面には更新ボタンがないため、初回は Safari で [新しい URL](https://ikaminiature.github.io/Fantasy-tactics/?_refresh=0.07) を開きます。
 
 リリース時は `version.json`、`src/version.js`、HTML の表記とアセット参照、JavaScript のモジュール参照を同じ版に更新します。`node --test` の版整合テストで確認できます。
 

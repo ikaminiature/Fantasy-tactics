@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "abilities": [
+    {"id": "power-strike", "name": "強打", "unitType": "sword", "kind": "strike", "ap": 5, "fatigue": 4, "weapon": {"attack": 10}},
+    {"id": "shield-bash", "name": "盾打", "unitType": "shield", "kind": "strike", "ap": 3, "fatigue": 3, "weapon": {"attack": 7}},
+    {"id": "guard", "name": "防御態勢", "unitType": "shield", "kind": "stance", "ap": 2, "fatigue": 0, "effect": {"id": "guard", "value": 2, "expires": "own-start"}},
+    {"id": "long-spear", "name": "長槍攻撃", "unitType": "spear", "kind": "strike", "ap": 3, "fatigue": 3, "weapon": {"attack": 6, "range": 2, "frontLine": true}},
+    {"id": "brace", "name": "槍態勢", "unitType": "spear", "kind": "stance", "ap": 2, "fatigue": 0, "effect": {"id": "brace", "value": 3, "expires": "own-start"}},
+    {"id": "aimed-shot", "name": "集中射撃", "unitType": "bow", "kind": "strike", "ap": 5, "fatigue": 3, "weapon": {"attack": 8, "range": 4}},
+    {"id": "long-shot", "name": "長射程", "unitType": "bow", "kind": "strike", "ap": 5, "fatigue": 3, "weapon": {"attack": 5, "range": 6}},
+    {"id": "ambush", "name": "奇襲", "unitType": "light", "kind": "strike", "ap": 4, "fatigue": 3, "weapon": {"attack": 7}, "directions": ["side", "rear"], "counterDamageMultiplier": 0.5},
+    {"id": "heavy-strike", "name": "強攻撃", "unitType": "cavalry", "kind": "strike", "ap": 5, "fatigue": 5, "weapon": {"attack": 10}},
+    {"id": "bind", "name": "束縛", "unitType": "mage", "kind": "debuff", "ap": 4, "fatigue": 3, "range": 3, "effect": {"id": "bind", "value": 1, "expires": "own-end", "cleansable": true}},
+    {"id": "weaken", "name": "弱体化", "unitType": "mage", "kind": "debuff", "ap": 4, "fatigue": 3, "range": 3, "effect": {"id": "weaken", "value": 2, "expires": "own-end", "cleansable": true}},
+    {"id": "heal", "name": "治癒", "unitType": "healer", "kind": "heal", "ap": 3, "fatigue": 2, "range": 2, "amount": 4},
+    {"id": "greater-heal", "name": "大治癒", "unitType": "healer", "kind": "heal", "ap": 5, "fatigue": 4, "range": 1, "amount": 8},
+    {"id": "vigor", "name": "活力", "unitType": "healer", "kind": "vigor", "ap": 3, "fatigue": 2, "range": 2, "amount": 6, "excludeSelf": true},
+    {"id": "fireball", "name": "火球", "unitType": "mage", "kind": "area", "ap": 5, "fatigue": 5, "range": 3, "allowEmpty": true, "friendlyFire": true, "selfDamage": true, "centerAttack": 8, "splashAttack": 5, "weapon": {"ignoreFacingDefense": true, "requiresLos": false, "elevationRange": 0, "elevationAttack": 0}},
+    {"id": "cleanse", "name": "浄化", "unitType": "healer", "kind": "cleanse", "ap": 3, "fatigue": 3, "range": 2}
+  ]
+}

@@ -1,4 +1,4 @@
-import { elevationAt, terrainIdAt } from './map.js?v=0.06';
+import { elevationAt, terrainIdAt } from './map.js?v=0.07';
 
 export function validateFatigueRules(rules, map) {
   const halfPoint = value => Number.isFinite(value) && value >= 0 && Number.isInteger(2 * value);

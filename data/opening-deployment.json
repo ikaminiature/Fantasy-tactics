@@ -2,7 +2,7 @@
   "id": "opening",
   "mapId": "fixed-map",
   "schemaVersion": 1,
-  "version": "1",
+  "version": "2",
   "factions": [
     {
       "id": "blue",
@@ -22,19 +22,19 @@
     {"id": "blue-04", "typeId": "sword", "factionId": "blue", "position": {"x": 8, "y": 11}, "facing": "E", "hp": 20, "ap": 10, "fatigue": 0},
     {"id": "blue-05", "typeId": "shield", "factionId": "blue", "position": {"x": 8, "y": 12}, "facing": "E", "hp": 24, "ap": 8, "fatigue": 0},
     {"id": "blue-06", "typeId": "spear", "factionId": "blue", "position": {"x": 6, "y": 8}, "facing": "E", "hp": 20, "ap": 10, "fatigue": 0},
-    {"id": "blue-07", "typeId": "bow", "factionId": "blue", "position": {"x": 6, "y": 9}, "facing": "E", "hp": 16, "ap": 10, "fatigue": 0},
-    {"id": "blue-08", "typeId": "sword", "factionId": "blue", "position": {"x": 6, "y": 10}, "facing": "E", "hp": 20, "ap": 10, "fatigue": 0},
-    {"id": "blue-09", "typeId": "bow", "factionId": "blue", "position": {"x": 6, "y": 11}, "facing": "E", "hp": 16, "ap": 10, "fatigue": 0},
-    {"id": "blue-10", "typeId": "spear", "factionId": "blue", "position": {"x": 6, "y": 12}, "facing": "E", "hp": 20, "ap": 10, "fatigue": 0},
+    {"id": "blue-07", "typeId": "light", "factionId": "blue", "position": {"x": 6, "y": 9}, "facing": "E", "hp": 18, "ap": 12, "fatigue": 0},
+    {"id": "blue-08", "typeId": "cavalry", "factionId": "blue", "position": {"x": 6, "y": 10}, "facing": "E", "hp": 26, "ap": 12, "fatigue": 0},
+    {"id": "blue-09", "typeId": "mage", "factionId": "blue", "position": {"x": 6, "y": 11}, "facing": "E", "hp": 14, "ap": 10, "fatigue": 0},
+    {"id": "blue-10", "typeId": "healer", "factionId": "blue", "position": {"x": 6, "y": 12}, "facing": "E", "hp": 16, "ap": 10, "fatigue": 0},
     {"id": "red-01", "typeId": "shield", "factionId": "red", "position": {"x": 20, "y": 8}, "facing": "W", "hp": 24, "ap": 8, "fatigue": 0},
     {"id": "red-02", "typeId": "sword", "factionId": "red", "position": {"x": 20, "y": 9}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0},
     {"id": "red-03", "typeId": "spear", "factionId": "red", "position": {"x": 20, "y": 10}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0},
     {"id": "red-04", "typeId": "sword", "factionId": "red", "position": {"x": 20, "y": 11}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0},
     {"id": "red-05", "typeId": "shield", "factionId": "red", "position": {"x": 20, "y": 12}, "facing": "W", "hp": 24, "ap": 8, "fatigue": 0},
     {"id": "red-06", "typeId": "spear", "factionId": "red", "position": {"x": 22, "y": 8}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0},
-    {"id": "red-07", "typeId": "bow", "factionId": "red", "position": {"x": 22, "y": 9}, "facing": "W", "hp": 16, "ap": 10, "fatigue": 0},
-    {"id": "red-08", "typeId": "sword", "factionId": "red", "position": {"x": 22, "y": 10}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0},
-    {"id": "red-09", "typeId": "bow", "factionId": "red", "position": {"x": 22, "y": 11}, "facing": "W", "hp": 16, "ap": 10, "fatigue": 0},
-    {"id": "red-10", "typeId": "spear", "factionId": "red", "position": {"x": 22, "y": 12}, "facing": "W", "hp": 20, "ap": 10, "fatigue": 0}
+    {"id": "red-07", "typeId": "light", "factionId": "red", "position": {"x": 22, "y": 9}, "facing": "W", "hp": 18, "ap": 12, "fatigue": 0},
+    {"id": "red-08", "typeId": "cavalry", "factionId": "red", "position": {"x": 22, "y": 10}, "facing": "W", "hp": 26, "ap": 12, "fatigue": 0},
+    {"id": "red-09", "typeId": "mage", "factionId": "red", "position": {"x": 22, "y": 11}, "facing": "W", "hp": 14, "ap": 10, "fatigue": 0},
+    {"id": "red-10", "typeId": "healer", "factionId": "red", "position": {"x": 22, "y": 12}, "facing": "W", "hp": 16, "ap": 10, "fatigue": 0}
   ]
 }

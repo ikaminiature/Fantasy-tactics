@@ -1,4 +1,4 @@
-export const VERSION = '0.06';
+export const VERSION = '0.07';
 
 export function isNewerVersion(latest, current = VERSION) {
   if (typeof latest !== 'string' || !/^\d+\.\d+(?:\.\d+)?$/.test(latest)) return false;
