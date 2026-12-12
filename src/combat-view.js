@@ -6,18 +6,19 @@ function unitLabel(unit) {
 }
 
 export function combatLogLines(result, activeFactionId, preview) {
-  const { attacker, defender, attack, counter, apAfter } = result;
-  const line = (kind, from, to, hit) => {
+  const { attacker, defender, attack, counter, apAfter, attackerFatigueAfter, defenderFatigueAfter } = result;
+  const line = (kind, from, to, hit, fatigueAfter) => {
     const friendly = from.factionId === activeFactionId;
     const relation = friendly ? '自軍 → 敵軍' : '敵軍 → 自軍';
     return {
       tone: friendly ? 'friendly' : 'enemy',
-      text: `${kind}［${relation}］ ${unitLabel(from)} → ${unitLabel(to)}（${directions[hit.direction]}） · ${hit.damage} ダメージ · HP ${to.hp} → ${hit.hpAfter}`,
+      text: `${kind}［${relation}］ ${unitLabel(from)} → ${unitLabel(to)}（${directions[hit.direction]}） · ${hit.damage} ダメージ · HP ${to.hp} → ${hit.hpAfter}` +
+        (preview ? ` · 発動側 疲労 ${from.fatigue} → ${fatigueAfter}（ATK補正 ${hit.fatigueAttack}）` : ''),
     };
   };
 
-  const lines = [line('攻撃', attacker, defender, attack)];
-  if (counter) lines.push(line('反撃', defender, attacker, counter));
+  const lines = [line('攻撃', attacker, defender, attack, attackerFatigueAfter)];
+  if (counter) lines.push(line('反撃', defender, attacker, counter, defenderFatigueAfter));
   else lines.push({ tone: 'neutral', text: '反撃なし' });
   if (preview) {
     lines.push({ tone: 'neutral', text: `予測 · 消費 ${attacker.type.weapon.attackAp} AP、残り ${apAfter} AP` });

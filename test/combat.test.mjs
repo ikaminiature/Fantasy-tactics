@@ -13,7 +13,9 @@ const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, imp
 const baseMap = validateMap(data('test-map'));
 const rules = validateCombatRules(data('combat-rules'), baseMap);
 const roster = loadDeployment(data('unit-types'), data('unit-check-deployment'), baseMap);
-const [sword, shield, spear, bow] = roster.units;
+const [sword, shield, testSpear, bow] = roster.units;
+// The pre-fatigue combat scenarios use an unfatigued spearman.
+const spear = { ...testSpear, fatigue: 0 };
 const point = (x, y) => ({ x, y });
 const flat = () => ({
   ...baseMap,
@@ -21,7 +23,7 @@ const flat = () => ({
   elevation: baseMap.rows.map(row => row.map(() => 0)),
 });
 const at = (unit, x, y, facing, patch) => ({ ...unit, position: point(x, y), facing, ...patch });
-const start = (...units) => startTurns({ ...roster, units }, rules);
+const start = (...units) => startTurns({ ...roster, units }, rules, data('fatigue-rules'));
 const terrain = (map, x, y, id) => { map.rows[y][x] = map.legend.indexOf(id); };
 
 test('全方向の正面・側面・背面を判定し、45度は側面とする', () => {

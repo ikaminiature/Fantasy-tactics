@@ -1,7 +1,7 @@
-import { elevationAt } from './map.js?v=0.05.1';
-import { cellKey } from './movement-cost.js?v=0.05.1';
-import { FACINGS } from './units.js?v=0.05.1';
-import { isComplete } from './turns.js?v=0.05.1';
+import { elevationAt } from './map.js?v=0.06';
+import { cellKey } from './movement-cost.js?v=0.06';
+import { FACINGS } from './units.js?v=0.06';
+import { isComplete } from './turns.js?v=0.06';
 
 const TYPE_ICONS = {
   sword: [
@@ -89,6 +89,15 @@ export function drawUnits(context, units, tileSize) {
     context.fillStyle = '#fff2d4';
     for (const [x, y] of arrowPixels) context.fillRect(x, y, 1, 1);
 
+    if (unit.type.fatigueMax > 0) {
+      context.fillStyle = '#182220';
+      context.fillRect(left + center - 8, top + 18, 16, 1);
+      if (unit.fatigue > 0) {
+        context.fillStyle = '#ffb15c';
+        context.fillRect(left + center - 8, top + 18,
+          Math.ceil(16 * unit.fatigue / unit.type.fatigueMax), 1);
+      }
+    }
     context.fillStyle = '#a9df85';
     context.fillRect(left + center - 8, top + 20, Math.ceil(16 * unit.hp / unit.type.hpMax), 2);
     if (isComplete(unit)) {

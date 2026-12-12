@@ -18,7 +18,7 @@ function unit(state, id = sword.id) {
 }
 
 function scenario(units) {
-  return startTurns({ ...roster, units });
+  return startTurns({ ...roster, units }, undefined, read('fatigue-rules'));
 }
 
 test('陣営ターンが交互に進み、持ち越しAPに回復量を加算して上限を適用する', () => {
@@ -30,8 +30,8 @@ test('陣営ターンが交互に進み、持ち越しAPに回復量を加算し
   const red = endTurn(initial);
   assert.equal(red.round, 1);
   assert.equal(red.factions[red.active].id, 'red');
-  assert.equal(unit(red, spear.id).ap, 10);
-  assert.equal(unit(red, spear.id).fatigue, 20);
+  assert.equal(unit(red, spear.id).ap, 8);
+  assert.equal(unit(red, spear.id).fatigue, 14);
   assert.equal(unit(red).ap, 2);
   assert.equal(isComplete(unit(red)), true);
   const blue = endTurn(red);

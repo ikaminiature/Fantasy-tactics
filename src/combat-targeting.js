@@ -1,4 +1,4 @@
-import { predictCombat } from './combat.js?v=0.05.1';
+import { predictCombat } from './combat.js?v=0.06';
 
 export function normalAttackTargets(battle, attacker, map) {
   const forecasts = new Map();

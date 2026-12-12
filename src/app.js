@@ -1,16 +1,17 @@
-import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.05.1';
-import { createGesture } from './gesture.js?v=0.05.1';
-import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.05.1';
-import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.05.1';
-import { FACINGS, loadDeployment } from './units.js?v=0.05.1';
+import { fitCamera, moveCamera, stepScale, tileAt } from './camera.js?v=0.06';
+import { createGesture } from './gesture.js?v=0.06';
+import { drawTerrain, elevationAt, terrainAt, validateMap } from './map.js?v=0.06';
+import { drawMovement, drawOverlays, drawUnits, unitStatus } from './unit-view.js?v=0.06';
+import { FACINGS, loadDeployment } from './units.js?v=0.06';
 
-import { endTurn, isActive, isComplete, move, movePlans, planAt, rotate,
-  rotationCost, startTurns, toggleComplete, undo } from './turns.js?v=0.05.1';
-import { enemyZones } from './movement-cost.js?v=0.05.1';
-import { attackRange, executeAttack, validateCombatRules } from './combat.js?v=0.05.1';
-import { initialAttackTarget, normalAttackTargets } from './combat-targeting.js?v=0.05.1';
-import { combatLogLines, createDamageNotice, drawAttackRange, drawCombatEffect, renderCombatLog } from './combat-view.js?v=0.05.1&rev=2';
-import { VERSION, watchVersion } from './version.js?v=0.05.1';
+import { canRest, endTurn, isActive, isComplete, move, movePlans, planAt, predictRest, rest, rotate,
+  rotationCost, startTurns, toggleComplete, undo } from './turns.js?v=0.06';
+import { enemyZones } from './movement-cost.js?v=0.06';
+import { attackRange, executeAttack, validateCombatRules } from './combat.js?v=0.06';
+import { initialAttackTarget, normalAttackTargets } from './combat-targeting.js?v=0.06';
+import { combatLogLines, createDamageNotice, drawAttackRange, drawCombatEffect, renderCombatLog } from './combat-view.js?v=0.06';
+import { validateFatigueRules } from './fatigue.js?v=0.06';
+import { VERSION, watchVersion } from './version.js?v=0.06';
 
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
@@ -28,6 +29,9 @@ const straight = document.querySelector('#straight');
 const movement = document.querySelector('#movement');
 const finalFacing = document.querySelector('#final-facing');
 const attackButton = document.querySelector('#attack');
+const restButton = document.querySelector('#rest');
+const restMode = document.querySelector('#rest-mode');
+const restAp = document.querySelector('#rest-ap');
 const apply = document.querySelector('#apply-move');
 const damageNotice = createDamageNotice(document.querySelector('#damage-log'));
 const previewLabel = document.querySelector('#preview');
@@ -49,14 +53,16 @@ async function readData(file) {
 }
 
 async function start() {
-  const [mapData, catalog, deployment, rules] = await Promise.all([
+  const [mapData, catalog, deployment, rules, fatigueRules] = await Promise.all([
     readData(testMode ? 'test-map' : 'fixed-map'),
     readData('unit-types'),
     readData(combatTest ? 'combat-check-deployment' : testMode ? 'unit-check-deployment' : 'opening-deployment'),
     readData('combat-rules'),
+    readData('fatigue-rules'),
   ]);
   const map = validateMap(mapData);
-  let battle = startTurns(loadDeployment(catalog, deployment, map), validateCombatRules(rules, map));
+  let battle = startTurns(loadDeployment(catalog, deployment, map), validateCombatRules(rules, map),
+    validateFatigueRules(fatigueRules, map));
   const world = { width: map.width * map.tileSize, height: map.height * map.tileSize };
   const worldCanvas = document.createElement('canvas');
   worldCanvas.width = world.width;
@@ -164,10 +170,16 @@ async function start() {
     const active = isActive(battle, unit);
     const faction = battle.factions[battle.active];
     const forecast = attackTargets.get(targetId);
+    const resting = mode === 'rest';
+    const restAllowed = canRest(battle, unit, map);
+    const recovery = resting ? predictRest(battle, unit.id, map, restMode.value, Number(restAp.value)) : null;
     const terrain = selected
       ? `(${selected.x}, ${selected.y})  ${terrainAt(map, selected.x, selected.y).name} · 高度 ${elevationAt(map, selected.x, selected.y)}`
       : 'マスをタップして地形・ユニットを確認';
-    selectionLabel.textContent = unit ? `${terrain} · ${unitStatus(unit)}` : terrain;
+    const restBlocked = active && unit.ap >= 0.5 && !restAllowed;
+    selectionLabel.textContent = unit
+      ? `${terrain} · ${unitStatus(unit)}${restBlocked ? ' · 敵ZOC内（休息不可）' : ''}`
+      : terrain;
     turn.textContent = `第${battle.round}ターン · ${battle.factions[battle.active].name}`;
     end.disabled = false;
 
@@ -179,8 +191,12 @@ async function start() {
     attackButton.setAttribute('aria-pressed', mode === 'attack');
     attackButton.textContent = mode === 'attack' ? '攻撃キャンセル'
       : active ? `通常攻撃 · ${unit.type.weapon.attackAp} AP` : '通常攻撃';
-    apply.textContent = mode === 'attack' ? '攻撃確定' : '移動確定';
-    apply.disabled = !(preview || forecast);
+    restButton.disabled = !restAllowed;
+    restButton.setAttribute('aria-pressed', resting);
+    restButton.textContent = resting ? '休息キャンセル' : '休息';
+    restMode.hidden = restAp.hidden = !resting;
+    apply.textContent = mode === 'attack' ? '攻撃確定' : resting ? '休息確定' : '移動確定';
+    apply.disabled = !(preview || forecast || recovery);
     complete.disabled = !active || unit.ap === 0;
     complete.textContent = active && unit.complete ? '完了解除' : '行動完了';
     complete.setAttribute('aria-pressed', Boolean(active && isComplete(unit)));
@@ -195,10 +211,13 @@ async function start() {
 
     if (forecast) {
       renderCombatLog(previewLabel, combatLogLines(forecast, faction.id, true));
+    } else if (recovery) {
+      previewLabel.textContent = `HP ${unit.hp} → ${recovery.hp} · 疲労 ${unit.fatigue} → ${recovery.fatigue} · 消費 ${restAp.value} AP · 残り ${recovery.ap} AP` +
+        ` · 回復端数 HP ${recovery.restRemainders.hp / 4}／疲労 ${recovery.restRemainders.fatigue / 4}`;
     } else {
       previewLabel.textContent = mode === 'attack' ? '攻撃範囲内の敵をタップ'
         : preview
-          ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き` +
+          ? `(${preview.position.x}, ${preview.position.y}) まで ${preview.cost} AP · 残り ${unit.ap - preview.cost} AP · ${FACINGS[preview.facing].label}向き · 疲労 ${unit.fatigue} → ${preview.fatigueAfter}` +
             ` · 地形 ${preview.breakdown.terrain} / 高度 ${preview.breakdown.elevation} / 味方通過 ${preview.breakdown.transit} / ZOC ${preview.breakdown.zoc} / 回頭 ${preview.breakdown.rotation}`
           : mode ? (plans.size ? '移動先をタップ' : '移動できるマスがありません') : '';
     }
@@ -218,6 +237,12 @@ async function start() {
     preview = undefined;
     if (!mode || mode === 'straight') finalFacing.value = '';
     const unit = unitAt(selected);
+    if (mode === 'rest') {
+      restAp.replaceChildren(...Array.from({ length: unit.ap * 2 }, (_, index) => {
+        const ap = (index + 1) / 2;
+        return new Option(`${ap} AP`, ap);
+      }));
+    }
     plans = (mode === 'straight' || mode === 'path') && unit ? movePlans(battle, unit.id, map, options()) : new Map();
     attackTargets = normalAttackTargets(battle, unit, map);
     targetId = mode === 'attack' ? initialAttackTarget(unit, attackTargets) : undefined;
@@ -246,7 +271,7 @@ async function start() {
         refresh();
         return;
       }
-      if (mode && tile && !tapped) {
+      if ((mode === 'path' || mode === 'straight') && tile && !tapped) {
         preview = planAt(plans, tile);
         refresh();
         return;
@@ -277,7 +302,14 @@ async function start() {
     refresh();
   });
   attackButton.addEventListener('click', () => setMode(mode === 'attack' ? undefined : 'attack'));
+  restButton.addEventListener('click', () => setMode(mode === 'rest' ? undefined : 'rest'));
+  restMode.addEventListener('change', refresh);
+  restAp.addEventListener('change', refresh);
   apply.addEventListener('click', () => {
+    if (mode === 'rest') {
+      applyAction(rest(battle, unitAt(selected).id, map, restMode.value, Number(restAp.value)));
+      return;
+    }
     const forecast = attackTargets.get(targetId);
     if (forecast) {
       const { state, result } = executeAttack(battle, forecast.attacker.id, forecast.defender.id, map);

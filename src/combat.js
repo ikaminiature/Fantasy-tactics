@@ -1,7 +1,8 @@
-import { elevationAt, terrainIdAt } from './map.js?v=0.05.1';
-import { hasLineOfSight } from './line-of-sight.js?v=0.05.1';
-import { FACINGS } from './units.js?v=0.05.1';
-import { isActive } from './turns.js?v=0.05.1';
+import { addFatigue, fatigueBand } from './fatigue.js?v=0.06';
+import { elevationAt, terrainIdAt } from './map.js?v=0.06';
+import { hasLineOfSight } from './line-of-sight.js?v=0.06';
+import { FACINGS } from './units.js?v=0.06';
+import { isActive } from './turns.js?v=0.06';
 
 function components(unit, position) {
   const x = position.x - unit.position.x;
@@ -70,7 +71,7 @@ export function damageFor(attack, defense) {
   return Math.max(0, Math.floor(attack - defense + 0.5));
 }
 
-function strike(source, target, map, rules, counterMultiplier) {
+function strike(source, target, map, rules, fatigueRules, counterMultiplier) {
   const weapon = source.type.weapon;
   const sourceTerrain = terrainIdAt(map, source.position.x, source.position.y);
   const targetTerrain = terrainIdAt(map, target.position.x, target.position.y);
@@ -78,11 +79,12 @@ function strike(source, target, map, rules, counterMultiplier) {
   const terrainAttack = weapon.terrainAttack[sourceTerrain] ?? 0;
   const elevationAttack = heightAdvantage(source, target.position, map) * weapon.elevationAttack;
   const terrainDefense = rules.terrainDefense[targetTerrain]?.[weapon.kind] ?? 0;
-  const attack = Math.max(0, (weapon.attack + terrainAttack + elevationAttack) * counterMultiplier);
+  const fatigueAttack = fatigueBand(source, fatigueRules).attack;
+  const attack = Math.max(0, (weapon.attack + fatigueAttack + terrainAttack + elevationAttack) * counterMultiplier);
   const defense = Math.max(0, target.type.defense * rules.directionMultipliers[direction] + terrainDefense);
   const damage = damageFor(attack, defense);
   return { direction, attack, defense, terrainAttack, elevationAttack, terrainDefense,
-    counterMultiplier, damage, hpAfter: Math.max(0, target.hp - damage) };
+    counterMultiplier, fatigueAttack, damage, hpAfter: Math.max(0, target.hp - damage) };
 }
 
 export function predictCombat(state, attackerId, defenderId, map) {
@@ -92,23 +94,25 @@ export function predictCombat(state, attackerId, defenderId, map) {
   if (!canAttack(state, attacker) || !defender || attacker.factionId === defender.factionId ||
       !reaches(attacker, defender.position, map, rules, false)) return null;
 
-  const attack = strike(attacker, defender, map, rules, 1);
+  const attack = strike(attacker, defender, map, rules, state.fatigueRules, 1);
   const counter = reaches(defender, attacker.position, map, rules, true)
-    ? strike(defender, attacker, map, rules, rules.directionMultipliers[attack.direction])
+    ? strike(defender, attacker, map, rules, state.fatigueRules, rules.directionMultipliers[attack.direction])
     : null;
-  return { attacker, defender, attack, counter, apAfter: attacker.ap - attacker.type.weapon.attackAp };
+  return { attacker, defender, attack, counter, apAfter: attacker.ap - attacker.type.weapon.attackAp,
+    attackerFatigueAfter: addFatigue(attacker, attacker.type.fatigueRates.attack),
+    defenderFatigueAfter: counter ? addFatigue(defender, defender.type.fatigueRates.counter) : defender.fatigue };
 }
 
 export function executeAttack(state, attackerId, defenderId, map) {
   const result = predictCombat(state, attackerId, defenderId, map);
   if (!result) return { state, result: null };
 
-  const { attack, counter, apAfter } = result;
+  const { attack, counter, apAfter, attackerFatigueAfter, defenderFatigueAfter } = result;
   const units = state.units.map(unit => {
     if (unit.id === attackerId) {
-      return { ...unit, hp: counter?.hpAfter ?? unit.hp, ap: apAfter, attacked: true };
+      return { ...unit, hp: counter?.hpAfter ?? unit.hp, ap: apAfter, fatigue: attackerFatigueAfter, attacked: true };
     }
-    if (unit.id === defenderId) return { ...unit, hp: attack.hpAfter };
+    if (unit.id === defenderId) return { ...unit, hp: attack.hpAfter, fatigue: defenderFatigueAfter };
     return unit;
   }).filter(unit => unit.hp > 0);
   return { state: { ...state, units, history: [] }, result };

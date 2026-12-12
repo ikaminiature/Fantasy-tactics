@@ -1,4 +1,4 @@
-import { elevationAt, terrainIdAt } from './map.js?v=0.05.1';
+import { elevationAt, terrainIdAt } from './map.js?v=0.06';
 
 function axisInterval(origin, delta, cell) {
   if (delta === 0) return cell === origin ? [-Infinity, Infinity] : [Infinity, -Infinity];

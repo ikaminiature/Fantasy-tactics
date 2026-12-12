@@ -39,6 +39,7 @@ export function loadDeployment(catalog, deployment, map) {
   const factions = indexById(deployment.factions);
   for (const type of types.values()) {
     const weapon = type.weapon;
+    const fatigue = type.fatigueRates;
     if (typeof type.name !== 'string' || !Number.isInteger(type.hpMax) || type.hpMax <= 0 ||
         !validAmount(type.apMax, Infinity, 2) || !validAmount(type.fatigueMax, Infinity, 2) ||
         !validAmount(type.apRecovery ?? type.apMax, Infinity, 2) ||
@@ -48,6 +49,8 @@ export function loadDeployment(catalog, deployment, map) {
         !validCosts(type.terrainAp, false, key => /^[a-z][a-z-]*$/.test(key)) ||
         !map.legend.every(id => Object.hasOwn(type.terrainAp, id)) ||
         !validCosts(type.elevationAp, true, key => /^-?[1-3]$/.test(key)) ||
+        !['move', 'attack', 'counter', 'natural'].every(key => validAmount(fatigue?.[key], Infinity, 2)) ||
+        !['-1', '1'].every(key => validAmount(fatigue.elevation?.[key], Infinity, 2)) ||
         !validAmount(type.defense, Infinity, 1) || !weapon ||
         !['melee', 'ranged'].includes(weapon.kind) || typeof weapon.requiresLos !== 'boolean' ||
         !validAmount(weapon.attack, Infinity, 1) ||
