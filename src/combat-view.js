@@ -34,6 +34,31 @@ export function renderCombatLog(output, lines) {
   }));
 }
 
+export function createDamageNotice(output, { setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  let timer;
+
+  function dismiss() {
+    clearTimer(timer);
+    timer = undefined;
+    output.hidden = true;
+    delete output.dataset.fading;
+    output.replaceChildren();
+  }
+
+  return {
+    dismiss,
+    show(lines) {
+      dismiss();
+      renderCombatLog(output, lines);
+      output.hidden = false;
+      timer = setTimer(() => {
+        output.dataset.fading = '';
+        timer = setTimer(dismiss, 250);
+      }, 3000);
+    },
+  };
+}
+
 export function drawAttackRange(context, range, target, size) {
   context.fillStyle = '#bd86ed8a';
   for (const { x, y } of range) {

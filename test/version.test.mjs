@@ -28,7 +28,7 @@ test('HTML、マニフェスト、静的アセットの版を揃える', () => {
   assert.ok(read('index.html').includes(`./src/app.js?v=${VERSION}`));
   assert.ok(read('index.html').includes(`./src/style.css?v=${VERSION}`));
   for (const file of readdirSync(new URL('../src', import.meta.url)).filter(name => name.endsWith('.js'))) {
-    for (const [, version] of read(`src/${file}`).matchAll(/from '\.\/[\w-]+\.js(?:\?v=([\d.]+))?';/g)) {
+    for (const [, version] of read(`src/${file}`).matchAll(/from '\.\/[\w-]+\.js(?:\?v=([\d.]+)(?:&rev=\d+)?)?';/g)) {
       assert.equal(version, VERSION, file);
     }
   }

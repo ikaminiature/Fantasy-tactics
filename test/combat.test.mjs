@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { attackRange, damageFor, directionOf, executeAttack, predictCombat, validateCombatRules } from '../src/combat.js';
 import { initialAttackTarget, normalAttackTargets } from '../src/combat-targeting.js';
-import { combatLogLines, renderCombatLog } from '../src/combat-view.js';
+import { combatLogLines, createDamageNotice, renderCombatLog } from '../src/combat-view.js';
 import { hasLineOfSight } from '../src/line-of-sight.js';
 import { validateMap } from '../src/map.js';
 import { endTurn, move, movePlans, planAt, rotate, rotationCost, startTurns, undo } from '../src/turns.js';
@@ -227,4 +227,57 @@ test('ログは攻撃と反撃を別行にし、操作陣営に応じて色と�
   renderCombatLog(output, red);
   assert.deepEqual(output.children.map(row => [row.tag, row.className]),
     [['span', 'combat-line combat-line--enemy'], ['span', 'combat-line combat-line--friendly']]);
+});
+
+test('戦闘ログは3秒後にフェードし、上書きでタイマーがリセットされ、操作で即時消去できる', () => {
+  const output = {
+    dataset: {},
+    hidden: true,
+    ownerDocument: { createElement: tag => ({ tag }) },
+    replaceChildren(...children) { this.children = children; },
+  };
+  let now = 0;
+  let nextId = 0;
+  const scheduled = new Map();
+  const notice = createDamageNotice(output, {
+    setTimer(fn, delay) {
+      scheduled.set(++nextId, { time: now + delay, fn });
+      return nextId;
+    },
+    clearTimer(id) { scheduled.delete(id); },
+  });
+  function elapse(ms) {
+    const end = now + ms;
+    for (const [id, task] of scheduled) {
+      if (task.time <= end) {
+        now = task.time;
+        scheduled.delete(id);
+        task.fn();
+      }
+    }
+    now = end;
+  }
+  const highlight = text => [{ tone: 'friendly', text }];
+  notice.show(highlight('第1戦闘'));
+  elapse(2999);
+  assert.equal(output.hidden, false);
+  assert.equal(output.dataset.fading, undefined);
+  elapse(1);
+  assert.equal(output.dataset.fading, '');
+
+  notice.show(highlight('第2戦闘'));
+  assert.deepEqual(output.children.map(row => row.textContent), ['第2戦闘']);
+  assert.equal(output.dataset.fading, undefined);
+  elapse(3000);
+  assert.equal(output.hidden, false);
+  assert.equal(output.dataset.fading, '');
+  elapse(250);
+  assert.equal(output.hidden, true);
+  assert.deepEqual(output.children, []);
+
+  notice.show(highlight('第3戦闘'));
+  notice.dismiss();
+  assert.equal(output.hidden, true);
+  assert.equal(scheduled.size, 0);
+  assert.deepEqual(output.children, []);
 });
