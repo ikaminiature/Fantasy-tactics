@@ -43,7 +43,7 @@ test('ZOCは離脱した敵だけ加算し、新規進入・回頭・同一集�
     [cellKey(point(3, 2)), [b, { ...shield, id: 'c' }]]]);
   assert.deepEqual(leaveZoneCosts(overlap, point(3, 3), point(3, 2)).map(exit => exit.unitId), ['a']);
   const current = at(sword, 3, 3, 'N');
-  const battle = startTurns({ ...roster, units: [current, a, b] });
+  const battle = startTurns({ ...roster, units: [current, a, b] }, undefined, read('fatigue-rules'));
   const turned = rotate(battle, current.id, 1);
   assert.equal(turned.units[0].ap, current.ap - 0.5);
   const planned = planAt(movePlans(battle, current.id, flat, { straight: true }), point(3, 2));
@@ -94,7 +94,7 @@ test('地形・高度・味方通過・敵ごとのZOCを同じ経路で合算�
   } });
   const ally = at(shield, 3, 3, 'N');
   const enemy = at(shield, 2, 4, 'N', { id: 'enemy', factionId: 'red' });
-  const initial = startTurns({ ...roster, units: [mover, ally, enemy] });
+  const initial = startTurns({ ...roster, units: [mover, ally, enemy] }, undefined, read('fatigue-rules'));
   const options = { straight: true };
   const plan = planAt(movePlans(initial, mover.id, terrain, options), point(4, 3));
   assert.equal(plan.cost, 7.5);
